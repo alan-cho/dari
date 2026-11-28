@@ -3,3 +3,4 @@
 .ollama.pid
 .bin/
 .logs/
+web/node_modules/

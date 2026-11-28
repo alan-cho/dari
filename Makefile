@@ -5,20 +5,31 @@ SERVER_BIN := .bin/server
 LOG_DIR := .logs
 SERVER_LOG := $(LOG_DIR)/.$(shell date +%Y%m%d-%H%M%S).server.log
 SERVER_ENV := ANTHROPIC_BASE_URL=$(OLLAMA_URL) ANTHROPIC_API_KEY=ollama
+START_SERVER = $(SERVER_ENV) $(SERVER_BIN) >$(SERVER_LOG) 2>&1 & \
+	trap "kill $$! 2>/dev/null" EXIT; \
+	for attempt in $$(seq 20); do curl -s -o /dev/null $(SERVER_URL) && break; sleep 0.25; done; \
+	curl -s -o /dev/null $(SERVER_URL) || { echo "dari server did not start, see $(SERVER_LOG)"; exit 1; };
 -include .env
 export
 
-.PHONY: run\:cli server cli model serve stop require-model
+.PHONY: run\:cli run\:web build-server require-free-ports require-bun server cli model serve stop require-model
 
-run\:cli: model
+run\:cli: model build-server require-free-ports
+	@$(START_SERVER) go run ./harness/cmd/cli
+
+run\:web: model require-bun build-server require-free-ports
+	@$(START_SERVER) cd web && bun install --silent && bun run dev
+
+build-server:
 	@go build -o $(SERVER_BIN) ./harness/cmd/server
 	@mkdir -p $(LOG_DIR)
+
+require-free-ports:
 	@! curl -s -o /dev/null $(SERVER_URL) || { echo "$(SERVER_URL) is already in use, stop that process first"; exit 1; }
-	@$(SERVER_ENV) $(SERVER_BIN) >$(SERVER_LOG) 2>&1 & \
-		trap "kill $$! 2>/dev/null" EXIT; \
-		for attempt in $$(seq 20); do curl -s -o /dev/null $(SERVER_URL) && break; sleep 0.25; done; \
-		curl -s -o /dev/null $(SERVER_URL) || { echo "dari server did not start, see $(SERVER_LOG)"; exit 1; }; \
-		go run ./harness/cmd/cli
+	@test -z "$(WEB_URL)" || ! curl -s -o /dev/null $(WEB_URL) || { echo "$(WEB_URL) is already in use, stop that process first"; exit 1; }
+
+require-bun:
+	@command -v bun >/dev/null || { echo "bun is not installed, see https://bun.sh"; exit 1; }
 
 server: model
 	$(SERVER_ENV) go run ./harness/cmd/server
