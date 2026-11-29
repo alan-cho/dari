@@ -1,4 +1,4 @@
-import type { Usage } from "./api.ts";
+import type { Usage } from "../../shared/api.ts";
 
 export function total(usage: Usage): number {
   return usage.prompt + usage.output;
