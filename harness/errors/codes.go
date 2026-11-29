@@ -16,6 +16,10 @@ const (
 	Internal           Code = "INTERNAL"
 	ServerRequest      Code = "SERVER_REQUEST"
 	ServerResponse     Code = "SERVER_RESPONSE"
+	MissingVersion     Code = "MISSING_VERSION"
+	InvalidCases       Code = "INVALID_CASES"
+	GradeSetup         Code = "GRADE_SETUP"
+	RecordWrite        Code = "RECORD_WRITE"
 )
 
 const unrecognizedDescription = "unrecognized error code"
@@ -34,6 +38,10 @@ var descriptions = map[Code]string{
 	Internal:           "server failed unexpectedly",
 	ServerRequest:      "failed to reach the server",
 	ServerResponse:     "server returned an unreadable response",
+	MissingVersion:     "harness version is not embedded in the binary",
+	InvalidCases:       "eval cases could not be read",
+	GradeSetup:         "eval could not prepare a reply for grading",
+	RecordWrite:        "eval run could not be saved",
 }
 
 func describe(code Code) string {
