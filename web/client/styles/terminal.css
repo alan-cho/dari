@@ -1,0 +1,74 @@
+:root {
+  --background: #0d1117;
+  --foreground: #d8dee4;
+  --muted: #7d8590;
+  --accent: #7ee787;
+  --error: #ff7b72;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+#terminal {
+  min-height: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 20px;
+}
+
+pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.banner,
+.usage {
+  color: var(--muted);
+}
+
+.input {
+  color: var(--accent);
+}
+
+.reply {
+  margin: 4px 0;
+}
+
+.error {
+  color: var(--error);
+}
+
+#prompt {
+  display: flex;
+  gap: 1ch;
+  color: var(--accent);
+}
+
+#input {
+  flex: 1;
+  border: none;
+  outline: none;
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  caret-color: var(--accent);
+}
+
+#input:disabled {
+  opacity: 0.4;
+}

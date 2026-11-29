@@ -1,0 +1,11 @@
+{
+  "name": "dari-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot server/main.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}
