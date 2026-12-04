@@ -153,7 +153,7 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 | 5 | Order tools (`place_order`, `cancel_order`), notional limit, `ORDER_LOG`, order tools removed from the planning pass, with fixture tests | YES |
 | 6 | Scripted-model loop test against the fixture, covering bars, account, and order | YES |
 | 7 | `alpaca` adapter (paper URLs, SIP adjusted bars, IEX quote, paging, timeout), enabled in `market.Load`, with `httptest` tests | YES |
-| 8 | `.env.example` and README: Alpaca paper setup, new variables, plain rendering of market tools | NO |
+| 8 | `.env.example` and README: Alpaca paper setup, new variables, plain rendering of market tools | YES |
 | 9 | `market` suite: fixture data, numeric grader, action grading from the log slice, fixture reset, `SUITES`, and `run:eval:market`; run with market tools and with `bash` only on the local model and record the results | NO |
 
 ## Results
