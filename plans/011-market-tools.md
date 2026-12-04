@@ -149,7 +149,7 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 | 3 | `harness/market`: `Broker` interface, domain types, `fixture` adapter, `market.Load` (fixture only), and the `BrokerSetup` code, with tests | YES |
 | 4 | Read tools (`bars`, `quote`, `account`), symbol and date parsing, `data/` dir, with fixture tests | YES |
 | 5 | Order tools (`place_order`, `cancel_order`), notional limit, `ORDER_LOG`, order tools removed from the planning pass, with fixture tests | YES |
-| 6 | Scripted-model loop test against the fixture, covering bars, account, and order | NO |
+| 6 | Scripted-model loop test against the fixture, covering bars, account, and order | YES |
 | 7 | `alpaca` adapter (paper URLs, SIP adjusted bars, IEX quote, paging, timeout), enabled in `market.Load`, with `httptest` tests | NO |
 | 8 | `.env.example` and README: Alpaca paper setup, new variables, plain rendering of market tools | NO |
 | 9 | `market` suite: fixture data, numeric grader, action grading from the log slice, fixture reset, `SUITES`, and `run:eval:market`; run with market tools and with `bash` only on the local model and record the results | NO |
