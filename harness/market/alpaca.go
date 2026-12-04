@@ -24,6 +24,8 @@ const (
 	alpacaSecretHeader = "APCA-API-SECRET-KEY"
 )
 
+var errAlpacaKeys = errors.New("set both ALPACA_API_KEY_ID and ALPACA_API_SECRET_KEY, or neither")
+
 type Alpaca struct {
 	http       *http.Client
 	tradingURL string

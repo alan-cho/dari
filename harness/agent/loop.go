@@ -15,8 +15,8 @@ type modelCall func(ctx context.Context, messages []api.Message) (api.Message, a
 
 type toolCall func(ctx context.Context, toolUse api.Block) api.Block
 
-func loop(ctx context.Context, client Client, system string, messages []api.Message) ([]api.Message, api.Usage, error) {
-	return runLoop(ctx, client.tools.MaxTurns, callModel(client, system), callTool(client.tools), messages)
+func loop(ctx context.Context, current session, system string, messages []api.Message) ([]api.Message, api.Usage, error) {
+	return runLoop(ctx, current.tools.MaxTurns, callModel(current, system), callTool(current.tools), messages)
 }
 
 func runLoop(ctx context.Context, maxTurns int, call modelCall, execute toolCall, messages []api.Message) ([]api.Message, api.Usage, error) {
@@ -72,9 +72,9 @@ func isFinished(reason anthropic.StopReason) (bool, error) {
 	}
 }
 
-func callModel(client Client, system string) modelCall {
+func callModel(current session, system string) modelCall {
 	return func(ctx context.Context, messages []api.Message) (api.Message, anthropic.StopReason, api.Usage, error) {
-		message, err := client.api.Messages.New(ctx, newParams(client, system, toParams(messages)))
+		message, err := current.client.api.Messages.New(ctx, newParams(current, system, toParams(messages)))
 		if err != nil {
 			return api.Message{}, "", api.Usage{}, herrors.New(herrors.APIRequest, err)
 		}
@@ -89,12 +89,12 @@ func callTool(config tools.Config) toolCall {
 	}
 }
 
-func newParams(client Client, system string, messages []anthropic.MessageParam) anthropic.MessageNewParams {
+func newParams(current session, system string, messages []anthropic.MessageParam) anthropic.MessageNewParams {
 	params := anthropic.MessageNewParams{
-		Model:     client.model,
-		MaxTokens: client.maxTokens,
+		Model:     current.settings.Model,
+		MaxTokens: current.settings.MaxTokens,
 		Messages:  messages,
-		Tools:     tools.Definitions(client.tools.Settings, client.tools.Enabled),
+		Tools:     tools.Definitions(current.tools.Settings, current.tools.Enabled),
 	}
 	if system != "" {
 		params.System = []anthropic.TextBlockParam{{Text: system}}

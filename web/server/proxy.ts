@@ -1,13 +1,13 @@
-import { messagesPath, type ErrorResponse } from "../shared/api.ts";
+import type { ErrorResponse } from "../shared/api.ts";
 import { serverRequest } from "../shared/errors.ts";
 
-export function forwardMessages(serverURL: URL): (request: Request) => Promise<Response> {
+export function forward(serverURL: URL, path: string): (request: Request) => Promise<Response> {
   return async (request) => {
     try {
-      return await fetch(new URL(messagesPath, serverURL), {
+      return await fetch(new URL(path, serverURL), {
         method: request.method,
         headers: { "Content-Type": "application/json" },
-        body: request.body,
+        body: request.method === "GET" ? undefined : request.body,
       });
     } catch (error) {
       const body: ErrorResponse = { code: serverRequest, description: String(error) };

@@ -1,54 +1,37 @@
 package market
 
-import (
-	"dari/harness/config"
-	herrors "dari/harness/errors"
-)
+import herrors "dari/harness/errors"
 
 const (
-	brokerEnv       = "BROKER"
-	fixtureDirEnv   = "FIXTURE_DIR"
-	alpacaKeyIDEnv  = "ALPACA_API_KEY_ID"
-	alpacaSecretEnv = "ALPACA_API_SECRET_KEY"
-	FixtureBroker   = "fixture"
-	AlpacaBroker    = "alpaca"
+	FixtureBroker = "fixture"
+	AlpacaBroker  = "alpaca"
+	NoBroker      = "none"
 )
 
-func BrokerNames() []string {
-	return []string{AlpacaBroker, FixtureBroker}
+func Name(broker Broker) string {
+	switch broker.(type) {
+	case *Fixture:
+		return FixtureBroker
+	case *Alpaca:
+		return AlpacaBroker
+	default:
+		return NoBroker
+	}
 }
 
-func Load() (Broker, error) {
-	name, err := config.RequireOneOf(brokerEnv, BrokerNames())
-	if err != nil {
-		return nil, err
+func Open(fixtureDir string, keyID string, secret string) (Broker, error) {
+	if fixtureDir != "" {
+		data, err := ReadFixture(fixtureDir)
+		if err != nil {
+			return nil, herrors.New(herrors.BrokerSetup, err)
+		}
+		return NewFixture(data), nil
 	}
-	if name == AlpacaBroker {
-		return loadAlpaca()
+	if keyID == "" && secret == "" {
+		return nil, nil
 	}
-	return loadFixture()
-}
-
-func loadAlpaca() (Broker, error) {
-	keyID, err := config.Require(alpacaKeyIDEnv)
-	if err != nil {
-		return nil, err
-	}
-	secret, err := config.Require(alpacaSecretEnv)
-	if err != nil {
-		return nil, err
+	if keyID == "" || secret == "" {
+		return nil, herrors.New(herrors.BrokerSetup, errAlpacaKeys)
 	}
 	return NewAlpaca(keyID, secret), nil
-}
-
-func loadFixture() (Broker, error) {
-	dir, err := config.Require(fixtureDirEnv)
-	if err != nil {
-		return nil, err
-	}
-	data, err := ReadFixture(dir)
-	if err != nil {
-		return nil, herrors.New(herrors.BrokerSetup, err)
-	}
-	return NewFixture(data), nil
 }

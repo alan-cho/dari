@@ -1,4 +1,5 @@
 import type { Message, SendRequest, SendResponse } from "../../shared/api.ts";
+import type { Overrides } from "./commands.ts";
 import { toolLines } from "./tools.ts";
 import { formatUsage, messageInput, total } from "./usage.ts";
 
@@ -12,6 +13,7 @@ export type Line = {
 export type Session = {
   transcript: Message[];
   previousTotal: number;
+  overrides: Overrides;
 };
 
 export type Transition = {
@@ -26,11 +28,11 @@ export type Submission = {
 
 export const prompt = "> ";
 
-export const initialSession: Session = { transcript: [], previousTotal: 0 };
+export const initialSession: Session = { transcript: [], previousTotal: 0, overrides: {} };
 
 export function submitted(session: Session, input: string): Submission {
   return {
-    request: { messages: session.transcript, input },
+    request: { messages: session.transcript, input, settings: session.overrides },
     lines: [{ kind: "input", text: prompt + input }],
   };
 }
@@ -38,7 +40,7 @@ export function submitted(session: Session, input: string): Submission {
 export function replied(session: Session, response: SendResponse): Transition {
   const usage = formatUsage(messageInput(response.usage, session.previousTotal), response.usage.output, total(response.usage));
   return {
-    session: { transcript: response.messages, previousTotal: total(response.usage) },
+    session: { ...session, transcript: response.messages, previousTotal: total(response.usage) },
     lines: [
       ...toolLines(response.messages.slice(session.transcript.length)).map((text): Line => ({ kind: "tool", text })),
       { kind: "reply", text: response.reply },
@@ -51,5 +53,19 @@ export function failed(session: Session, error: unknown): Transition {
   return {
     session,
     lines: [{ kind: "error", text: error instanceof Error ? error.message : String(error) }],
+  };
+}
+
+export function configured(session: Session, input: string, overrides: Overrides, lines: string[]): Transition {
+  return {
+    session: { ...session, overrides },
+    lines: [{ kind: "input", text: prompt + input }, ...lines.map((text): Line => ({ kind: "reply", text }))],
+  };
+}
+
+export function rejected(session: Session, input: string, error: unknown): Transition {
+  return {
+    session,
+    lines: [{ kind: "input", text: prompt + input }, { kind: "error", text: error instanceof Error ? error.message : String(error) }],
   };
 }

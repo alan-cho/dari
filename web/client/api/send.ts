@@ -1,30 +1,42 @@
-import { messagesPath, type ErrorResponse, type SendRequest, type SendResponse } from "../../shared/api.ts";
+import { messagesPath, settingsPath, type ErrorResponse, type SendRequest, type SendResponse, type Settings, type SettingsInfo } from "../../shared/api.ts";
 import { serverRequest, serverResponse } from "../../shared/errors.ts";
 
 export class SendError extends Error {
   constructor(readonly response: ErrorResponse) {
-    super(`${response.code}: ${response.description}`);
+    super(`${response.code}: ${response.detail ?? response.description}`);
   }
 }
 
-export async function send(request: SendRequest): Promise<SendResponse> {
-  const response = await post(request);
+export function send(request: SendRequest): Promise<SendResponse> {
+  return call<SendResponse>(messagesPath, "POST", request);
+}
+
+export function getSettings(): Promise<SettingsInfo> {
+  return call<SettingsInfo>(settingsPath, "GET");
+}
+
+export function validateSettings(settings: Settings): Promise<Required<Settings>> {
+  return call<Required<Settings>>(settingsPath, "POST", settings);
+}
+
+async function call<T>(path: string, method: "GET" | "POST", body?: unknown): Promise<T> {
+  const response = await request(path, method, body);
   if (!response.ok) {
     throw new SendError(await errorBody(response));
   }
   try {
-    return (await response.json()) as SendResponse;
+    return (await response.json()) as T;
   } catch (error) {
     throw new SendError({ code: serverResponse, description: String(error) });
   }
 }
 
-async function post(request: SendRequest): Promise<Response> {
+async function request(path: string, method: "GET" | "POST", body?: unknown): Promise<Response> {
   try {
-    return await fetch(messagesPath, {
-      method: "POST",
+    return await fetch(path, {
+      method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (error) {
     throw new SendError({ code: serverRequest, description: String(error) });

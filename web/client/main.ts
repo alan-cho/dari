@@ -1,6 +1,7 @@
 import type { SendRequest } from "../shared/api.ts";
-import { send } from "./api/send.ts";
-import { failed, initialSession, replied, submitted, type Session, type Transition } from "./session/session.ts";
+import { getSettings, send, validateSettings } from "./api/send.ts";
+import { isCommand, runCommand } from "./session/commands.ts";
+import { configured, failed, initialSession, rejected, replied, submitted, type Session, type Transition } from "./session/session.ts";
 import { appendLines } from "./terminal/log.ts";
 import { onInput, setBusy } from "./terminal/prompt.ts";
 
@@ -18,6 +19,28 @@ async function respond(current: Session, request: SendRequest): Promise<Transiti
   }
 }
 
+async function configure(current: Session, input: string): Promise<Transition> {
+  try {
+    const info = await getSettings();
+    const result = runCommand(input, current.overrides, info.defaults);
+    if (result.error !== undefined) {
+      return rejected(current, input, result.error);
+    }
+    await validateSettings(result.overrides);
+    return configured(current, input, result.overrides, result.lines);
+  } catch (error) {
+    return rejected(current, input, error);
+  }
+}
+
+async function command(input: string): Promise<void> {
+  setBusy(field, true);
+  const transition = await configure(session, input);
+  session = transition.session;
+  appendLines(log, transition.lines);
+  setBusy(field, false);
+}
+
 async function submit(input: string): Promise<void> {
   const submission = submitted(session, input);
   appendLines(log, submission.lines);
@@ -28,6 +51,6 @@ async function submit(input: string): Promise<void> {
   setBusy(field, false);
 }
 
-onInput(form, field, (input) => void submit(input));
+onInput(form, field, (input) => void (isCommand(input) ? command(input) : submit(input)));
 
 field.focus();

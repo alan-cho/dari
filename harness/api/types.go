@@ -37,9 +37,34 @@ type Message struct {
 	Blocks []Block `json:"blocks"`
 }
 
+type Settings struct {
+	Model            *string   `json:"model,omitempty"`
+	MaxTokens        *int64    `json:"maxTokens,omitempty"`
+	Strategy         *string   `json:"strategy,omitempty"`
+	Tools            *[]string `json:"tools,omitempty"`
+	MaxTurns         *int64    `json:"maxTurns,omitempty"`
+	BashTimeoutS     *int64    `json:"bashTimeoutS,omitempty"`
+	ToolOutputMax    *int64    `json:"toolOutputMax,omitempty"`
+	MaxBarRows       *int64    `json:"maxBarRows,omitempty"`
+	MaxOrderNotional *int64    `json:"maxOrderNotional,omitempty"`
+}
+
+type SettingOptions struct {
+	Strategy []string `json:"strategy"`
+	Tools    []string `json:"tools"`
+}
+
+type SettingsInfo struct {
+	Defaults Settings         `json:"defaults"`
+	Limits   map[string]int64 `json:"limits"`
+	Options  SettingOptions   `json:"options"`
+	Broker   string           `json:"broker"`
+}
+
 type SendRequest struct {
 	Messages []Message `json:"messages"`
 	Input    string    `json:"input"`
+	Settings Settings  `json:"settings"`
 }
 
 type Usage struct {
@@ -51,9 +76,11 @@ type SendResponse struct {
 	Messages []Message `json:"messages"`
 	Reply    string    `json:"reply"`
 	Usage    Usage     `json:"usage"`
+	Settings Settings  `json:"settings"`
 }
 
 type ErrorResponse struct {
 	Code        herrors.Code `json:"code"`
 	Description string       `json:"description"`
+	Detail      string       `json:"detail,omitempty"`
 }

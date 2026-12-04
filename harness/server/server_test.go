@@ -1,6 +1,8 @@
 package server
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	"dari/harness/api"
@@ -36,6 +38,46 @@ func TestValidate(t *testing.T) {
 			}
 			if !c.valid && !herrors.HasCode(err, herrors.BadRequest) {
 				t.Fatalf("expected %s, got %v", herrors.BadRequest, err)
+			}
+		})
+	}
+}
+
+func TestDecodeRejectsUnknownSettings(t *testing.T) {
+	cases := []struct {
+		name  string
+		body  string
+		valid bool
+	}{
+		{"accepts known settings", `{"input":"hi","settings":{"maxTurns":5,"tools":[]}}`, true},
+		{"rejects an unknown setting", `{"input":"hi","settings":{"turbo":true}}`, false},
+		{"rejects a wrongly typed setting", `{"input":"hi","settings":{"maxTurns":"five"}}`, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := decode(strings.NewReader(c.body))
+			if c.valid != (err == nil) || (!c.valid && !herrors.HasCode(err, herrors.BadRequest)) {
+				t.Fatalf("err = %v", err)
+			}
+		})
+	}
+}
+
+func TestErrorResponseDetail(t *testing.T) {
+	cases := []struct {
+		name   string
+		err    error
+		detail string
+	}{
+		{"explains a fixable request", herrors.New(herrors.BadRequest, errors.New("maxTurns 1000 must be between 1 and 100")), "maxTurns 1000 must be between 1 and 100"},
+		{"names an unavailable tool", herrors.New(herrors.ToolUnavailable, errors.New("tool \"bars\" cannot run")), "tool \"bars\" cannot run"},
+		{"hides the cause of a server failure", herrors.New(herrors.APIRequest, errors.New("dial tcp 127.0.0.1:11434")), ""},
+		{"hides an error without a harness code", errors.New("boom"), ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if _, body := errorResponse(c.err); body.Detail != c.detail {
+				t.Fatalf("detail = %q", body.Detail)
 			}
 		})
 	}
