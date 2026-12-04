@@ -1,6 +1,6 @@
 # Plan: Worktree Setup
 
-Status: `IN PROGRESS`
+Status: `COMPLETE`
 
 Date: 2026-12-04
 
@@ -22,6 +22,7 @@ Make worktrees made by any tool, including Orca, ready to use without manual ste
 - *Verified:* `git worktree add` (git 2.54) runs the `post-checkout` hook inside the new worktree, with a previous HEAD of all zeros. A test hook in a scratch repo copied `.env` from the main checkout into the new worktree.
 - *Missing:* a versioned hook, a way to turn it on once per clone, and a skill rule for reusing the current worktree.
 - *Found after merge:* the hook never fires for Orca worktrees. The Orca app bundle (`/Applications/Orca.app/Contents/Resources/app.asar`) runs `git worktree add --detach --no-checkout`, and runs some git commands with `-c core.hooksPath=/dev/null`. The reflog of the `feat-charts` Orca worktree shows creation, then a separate `checkout: moving from 803712f to alan-cho/feat/charts` 20 seconds later, whose previous HEAD is not all zeros. That worktree got no `.env`. Orca instead runs `scripts.setup` from an `orca.yaml` committed at the repo root after it creates a worktree, once the user approves the script.
+- *Verified:* `orca worktree create` from the CLI does a plain checkout, so the git hook fires there. With `core.hooksPath` unset, a CLI worktree made with `--setup run` got `.env` from `orca.yaml`, and one made with `--setup skip` did not.
 
 ## Design
 
@@ -72,4 +73,4 @@ None. This is repository tooling with no architectural pattern.
 | 1 | Add `plans/012-worktree-setup.md` | YES |
 | 2 | `.githooks/post-checkout`, `make hooks`, README; verify that a new worktree gets `.env` and that a branch switch does nothing | YES |
 | 3 | `implement` skill step 2: reuse the current worktree, with the fallback `.env` copy | YES |
-| 4 | `orca.yaml` setup script that copies `.env`, README; verify that an Orca worktree gets `.env` | NO |
+| 4 | `orca.yaml` setup script that copies `.env`, README; verify that an Orca worktree gets `.env` | YES |
