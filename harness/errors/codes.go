@@ -37,7 +37,7 @@ var descriptions = map[Code]string{
 	Truncated:       "model reply was cut off at the token limit",
 	Refused:         "model declined to respond",
 	UnexpectedStop:  "model stopped for an unhandled reason",
-	BadRequest:      "request body is malformed",
+	BadRequest:      "request is invalid",
 	Internal:        "server failed unexpectedly",
 	ServerRequest:   "failed to reach the server",
 	ServerResponse:  "server returned an unreadable response",
