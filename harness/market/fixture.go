@@ -30,7 +30,7 @@ type FixtureData struct {
 type ledger struct {
 	cash      float64
 	positions map[string]Position
-	orders    []Order
+	orders    []OrderRecord
 }
 
 type Fixture struct {
@@ -93,6 +93,27 @@ func (f *Fixture) CancelOrder(_ context.Context, id string) (Order, error) {
 	return order, nil
 }
 
+func (f *Fixture) Orders(_ context.Context, request OrdersRequest) (OrderHistory, error) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	return selectOrders(f.ledger.orders, request), nil
+}
+
+func selectOrders(records []OrderRecord, request OrdersRequest) OrderHistory {
+	var selected []OrderRecord
+	for index := len(records) - 1; index >= 0; index-- {
+		record := records[index]
+		if (request.Symbol != "" && record.Symbol != request.Symbol) || record.SubmittedAt.Before(request.Since) {
+			continue
+		}
+		if request.Limit > 0 && len(selected) == request.Limit {
+			return OrderHistory{Records: selected, Truncated: true}
+		}
+		selected = append(selected, record)
+	}
+	return OrderHistory{Records: selected}
+}
+
 func selectBars(data FixtureData, request BarsRequest) (Bars, error) {
 	byTimeframe, ok := data.Bars[request.Symbol]
 	if !ok {
@@ -146,9 +167,9 @@ func accountOf(data FixtureData, book ledger) Account {
 		positions = append(positions, position)
 	}
 	open := []Order{}
-	for _, order := range book.orders {
-		if order.Status == Accepted {
-			open = append(open, order)
+	for _, record := range book.orders {
+		if record.Status == Accepted {
+			open = append(open, record.Order)
 		}
 	}
 	return Account{Cash: book.cash, Equity: equity, BuyingPower: book.cash, Positions: positions, OpenOrders: open, Clock: data.Clock}
@@ -158,7 +179,7 @@ func submit(data FixtureData, book ledger, request OrderRequest) (ledger, Order,
 	if err := validateOrder(request); err != nil {
 		return book, Order{}, err
 	}
-	if slices.ContainsFunc(book.orders, func(order Order) bool { return order.ClientOrderID == request.ClientOrderID }) {
+	if slices.ContainsFunc(book.orders, func(record OrderRecord) bool { return record.ClientOrderID == request.ClientOrderID }) {
 		return book, Order{}, fmt.Errorf("%w: %s", ErrDuplicateOrder, request.ClientOrderID)
 	}
 	quote, err := latestQuote(data, request.Symbol)
@@ -174,14 +195,15 @@ func submit(data FixtureData, book ledger, request OrderRequest) (ledger, Order,
 	if request.Side == Sell {
 		price = quote.Bid
 	}
+	now := data.Clock.Now
 	if !data.Clock.IsOpen || !marketable(request, price) {
-		return withOrder(book, order), order, nil
+		return withOrder(book, OrderRecord{Order: order, SubmittedAt: now}), order, nil
 	}
 	if request.Side == Buy && float64(request.Qty)*price > book.cash {
 		return book, Order{}, fmt.Errorf("%w: %d × %.2f > cash %.2f", ErrInsufficientFunds, request.Qty, price, book.cash)
 	}
 	order.Status, order.FilledQty, order.FilledAvgPrice = Filled, request.Qty, price
-	return fill(withOrder(book, order), order), order, nil
+	return fill(withOrder(book, OrderRecord{Order: order, SubmittedAt: now, FilledAt: &now}), order), order, nil
 }
 
 func validateOrder(request OrderRequest) error {
@@ -211,8 +233,8 @@ func marketable(request OrderRequest, price float64) bool {
 	}
 }
 
-func withOrder(book ledger, order Order) ledger {
-	book.orders = append(slices.Clone(book.orders), order)
+func withOrder(book ledger, record OrderRecord) ledger {
+	book.orders = append(slices.Clone(book.orders), record)
 	return book
 }
 
@@ -251,7 +273,7 @@ func entryPrice(position Position, signed int64, price float64) float64 {
 }
 
 func cancel(book ledger, id string) (ledger, Order, error) {
-	index := slices.IndexFunc(book.orders, func(order Order) bool { return order.ID == id })
+	index := slices.IndexFunc(book.orders, func(record OrderRecord) bool { return record.ID == id })
 	if index < 0 {
 		return book, Order{}, fmt.Errorf("%w: %s", ErrUnknownOrder, id)
 	}
@@ -260,7 +282,7 @@ func cancel(book ledger, id string) (ledger, Order, error) {
 	}
 	book.orders = slices.Clone(book.orders)
 	book.orders[index].Status = Cancelled
-	return book, book.orders[index], nil
+	return book, book.orders[index].Order, nil
 }
 
 func sortBars(bars []Bar) {

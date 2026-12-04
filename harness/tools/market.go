@@ -112,7 +112,7 @@ func runBars(ctx context.Context, settings Settings, call Call) Result {
 	if err != nil {
 		return errorResult(err)
 	}
-	request, err := parseBarsRequest(parsed, clock.Now, settings.Market.MaxBarRows)
+	request, err := parseBarsRequest(parsed, clock.Now, settings.Market.MaxBarRows, func(market.Timeframe) func(time.Time) time.Time { return oneYearBefore })
 	if err != nil {
 		return errorResult(err)
 	}
@@ -130,7 +130,13 @@ func runBars(ctx context.Context, settings Settings, call Call) Result {
 	return Result{Content: formatBarsResult(path, bars, settings.Market.MaxBarRows)}
 }
 
-func parseBarsRequest(input barsInput, now time.Time, maxRows int) (market.BarsRequest, error) {
+type lookback func(timeframe market.Timeframe) func(end time.Time) time.Time
+
+func oneYearBefore(end time.Time) time.Time {
+	return end.AddDate(-1, 0, 0)
+}
+
+func parseBarsRequest(input barsInput, now time.Time, maxRows int, defaultStart lookback) (market.BarsRequest, error) {
 	symbol, err := parseSymbol(input.Symbol)
 	if err != nil {
 		return market.BarsRequest{}, err
@@ -139,7 +145,7 @@ func parseBarsRequest(input barsInput, now time.Time, maxRows int) (market.BarsR
 	if err != nil {
 		return market.BarsRequest{}, err
 	}
-	start, end, err := parseRange(input.Start, input.End, now)
+	start, end, err := parseRange(input.Start, input.End, now, defaultStart(timeframe))
 	if err != nil {
 		return market.BarsRequest{}, err
 	}

@@ -1,10 +1,11 @@
 import index from "../client/index.html";
-import { messagesPath, settingsPath } from "../shared/api.ts";
+import { accountPath, marketBarsPath, messagesPath, ordersPath, settingsPath } from "../shared/api.ts";
 import { requireURL } from "./config.ts";
 import { forward } from "./proxy.ts";
 
 const serverURL = requireURL("SERVER_URL");
 const webURL = requireURL("WEB_URL");
+const toServer = forward(serverURL);
 
 const server = Bun.serve({
   hostname: webURL.hostname,
@@ -12,8 +13,11 @@ const server = Bun.serve({
   development: true,
   routes: {
     "/": index,
-    [messagesPath]: { POST: forward(serverURL, messagesPath) },
-    [settingsPath]: { GET: forward(serverURL, settingsPath), POST: forward(serverURL, settingsPath) },
+    [messagesPath]: { POST: toServer },
+    [settingsPath]: { GET: toServer, POST: toServer },
+    [marketBarsPath]: { GET: toServer },
+    [accountPath]: { GET: toServer },
+    [ordersPath]: { GET: toServer },
   },
 });
 

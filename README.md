@@ -13,7 +13,7 @@ Run `make hooks` once per clone. New git worktrees then get a copy of `.env` aut
 ## Run
 
 - `make run:cli` starts the server and the terminal client.
-- `make run:web` starts the server and the web client on `WEB_URL`.
+- `make run:web` starts the server and the web dashboard on `WEB_URL`.
 - `make run:eval` starts the server, runs the default suites in `evals/suites`, and saves the run to `evals/runs`. Pass eval flags with `EVAL_FLAGS`, for example `make run:eval EVAL_FLAGS='-strategy plan -tools bash'`.
 - `make run:eval:market` runs the market suite against the fixture broker. `MARKET_TOOLS` picks the tools (default: all).
 
@@ -69,3 +69,23 @@ Without keys, the server starts without a broker, and only `bash` is available. 
 `bash` is not sandboxed, so a model can still read the keys from `.env` or the process list. Use paper keys only.
 
 The CLI and web UI show market tool calls as `name {input}` lines.
+
+## Dashboard
+
+The web client shows three panels:
+
+- **Chart:** candles and volume for a symbol and timeframe, from the broker. An arrow marks each fill, at the bar and price where the order actually filled. Orders that are open, cancelled, expired, or rejected get no arrow. The chart switches to the symbol of the agent's latest `bars` or `place_order` call.
+- **Terminal:** the chat, with the same commands as the CLI.
+- **Account and orders:** cash, equity, positions, and the market clock, then the orders for the charted symbol. Each order shows who placed it: the model, from the order log, or "outside the agent" for orders placed another way. Orders the harness refused come from the order log.
+
+The panels refresh after every reply, including failed ones, and when you press refresh. Without a broker, the chart and account panels say so and the terminal still works.
+
+The dashboard reads these server routes, which the CLI can use too:
+
+| Route | Returns |
+| ----- | ------- |
+| `GET /market/bars?symbol=&timeframe=&start=&end=` | Bars from the broker. Without `start`, the range depends on the timeframe: 2 days of `1Min`, 7 of `5Min`, 20 of `15Min`, 60 of `1Hour`, a year of `1Day`. |
+| `GET /market/account` | The account, as the `account` tool returns it. |
+| `GET /orders?symbol=&since=` | The broker's order history (up to 500 orders), joined with the order log, plus the orders the harness rejected. |
+
+Broker failures return `BROKER_REQUEST` with the broker's message.

@@ -1,0 +1,144 @@
+#dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(360px, 1fr);
+  grid-template-rows: minmax(360px, 58vh) minmax(0, 1fr);
+  grid-template-areas:
+    "chart account"
+    "terminal account";
+  gap: 1px;
+  height: 100vh;
+  background: var(--border);
+}
+
+.panel {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--background);
+}
+
+#chart-panel {
+  grid-area: chart;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  overflow: hidden;
+}
+
+#dashboard #terminal {
+  grid-area: terminal;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+}
+
+#account-panel {
+  grid-area: account;
+  padding: 12px 16px;
+}
+
+#chart-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1ch;
+}
+
+#chart-form input,
+#chart-form select,
+#chart-form button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 8px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+}
+
+#chart-symbol {
+  width: 12ch;
+  text-transform: uppercase;
+}
+
+#chart-form button {
+  cursor: pointer;
+}
+
+#chart-readout {
+  min-height: 1.5em;
+}
+
+#chart {
+  flex: 1;
+  min-height: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+#account-panel h2 {
+  margin: 16px 0 4px;
+  font-size: inherit;
+  font-weight: normal;
+  color: var(--muted);
+}
+
+#account-panel p {
+  margin: 4px 0;
+}
+
+#account-panel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 2ch;
+  margin: 0;
+}
+
+#account-panel dt {
+  color: var(--muted);
+}
+
+#account-panel dd {
+  margin: 0;
+  text-align: right;
+}
+
+#account-panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#account-panel th,
+#account-panel td {
+  padding: 2px 6px 2px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+#account-panel th,
+#account-panel td:first-child {
+  white-space: nowrap;
+}
+
+#account-panel th {
+  color: var(--muted);
+  font-weight: normal;
+  border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 1100px) {
+  #dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 60vh auto auto;
+    grid-template-areas:
+      "chart"
+      "terminal"
+      "account";
+    height: auto;
+  }
+
+  #dashboard #terminal {
+    min-height: 40vh;
+  }
+}

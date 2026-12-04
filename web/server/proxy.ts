@@ -1,10 +1,11 @@
 import type { ErrorResponse } from "../shared/api.ts";
 import { serverRequest } from "../shared/errors.ts";
 
-export function forward(serverURL: URL, path: string): (request: Request) => Promise<Response> {
+export function forward(serverURL: URL): (request: Request) => Promise<Response> {
   return async (request) => {
+    const incoming = new URL(request.url);
     try {
-      return await fetch(new URL(path, serverURL), {
+      return await fetch(new URL(incoming.pathname + incoming.search, serverURL), {
         method: request.method,
         headers: { "Content-Type": "application/json" },
         body: request.method === "GET" ? undefined : request.body,

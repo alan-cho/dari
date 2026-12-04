@@ -26,7 +26,8 @@ check: require-bun
 	@go build ./...
 	@go test ./...
 	@cd web && bun install --frozen-lockfile --silent
-	@cd web && for project in client server shared; do bunx --bun tsc --noEmit -p $$project/tsconfig.json || exit 1; done
+	@cd web && for config in client/tsconfig.json client/tsconfig.test.json server/tsconfig.json shared/tsconfig.json; do bunx --bun tsc --noEmit -p $$config || exit 1; done
+	@cd web && bun test
 
 run\:cli: model build-server require-free-ports
 	@$(START_SERVER) go run ./harness/cmd/cli

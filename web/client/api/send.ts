@@ -1,4 +1,19 @@
-import { messagesPath, settingsPath, type ErrorResponse, type SendRequest, type SendResponse, type Settings, type SettingsInfo } from "../../shared/api.ts";
+import {
+  accountPath,
+  marketBarsPath,
+  messagesPath,
+  ordersPath,
+  settingsPath,
+  type Account,
+  type BarsResponse,
+  type ErrorResponse,
+  type OrderView,
+  type SendRequest,
+  type SendResponse,
+  type Settings,
+  type SettingsInfo,
+  type Timeframe,
+} from "../../shared/api.ts";
 import { serverRequest, serverResponse } from "../../shared/errors.ts";
 
 export class SendError extends Error {
@@ -17,6 +32,23 @@ export function getSettings(): Promise<SettingsInfo> {
 
 export function validateSettings(settings: Settings): Promise<Required<Settings>> {
   return call<Required<Settings>>(settingsPath, "POST", settings);
+}
+
+export function getBars(symbol: string, timeframe: Timeframe): Promise<BarsResponse> {
+  return call<BarsResponse>(withQuery(marketBarsPath, { symbol, timeframe }), "GET");
+}
+
+export function getAccount(): Promise<Account> {
+  return call<Account>(accountPath, "GET");
+}
+
+export function getOrders(symbol: string | undefined, since: string | undefined): Promise<OrderView> {
+  return call<OrderView>(withQuery(ordersPath, { symbol, since }), "GET");
+}
+
+function withQuery(path: string, params: Record<string, string | undefined>): string {
+  const query = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => entry[1] !== undefined && entry[1] !== ""));
+  return query.size === 0 ? path : `${path}?${query}`;
 }
 
 async function call<T>(path: string, method: "GET" | "POST", body?: unknown): Promise<T> {
