@@ -45,6 +45,7 @@ Run `make check` automatically on every pull request and every push to `main`, s
 
 - 2026-12-04 - CI runs only `make check`: one source of truth for what "passing" means.
 - 2026-12-04 - Pin `typescript` in `web/package.json`: typecheck results must not change because a new compiler version was released.
+- 2026-12-04 - Pin Bun in CI to the local version (1.4.5) and run `tsc` through Bun: the lockfile format matches, and no Node install is needed.
 
 ## Work Breakdown
 
