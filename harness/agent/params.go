@@ -37,7 +37,7 @@ func toBlockParam(block api.Block) anthropic.ContentBlockParamUnion {
 }
 
 func fromResponse(message *anthropic.Message) api.Message {
-	var blocks []api.Block
+	blocks := []api.Block{}
 	for _, content := range message.Content {
 		switch block := content.AsAny().(type) {
 		case anthropic.TextBlock:

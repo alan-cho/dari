@@ -22,7 +22,6 @@ func TestValidate(t *testing.T) {
 			api.TextMessage(api.Assistant, "done"),
 		}, true},
 		{"rejects an unknown role", []api.Message{{Role: "system", Blocks: []api.Block{{Type: api.Text, Text: "hi"}}}}, false},
-		{"rejects a message without blocks", []api.Message{{Role: api.User}}, false},
 		{"rejects an unknown block type", []api.Message{{Role: api.User, Blocks: []api.Block{{Type: "image"}}}}, false},
 		{"rejects tool_use from the user", []api.Message{{Role: api.User, Blocks: []api.Block{toolUse}}}, false},
 		{"rejects tool_result from the assistant", []api.Message{{Role: api.Assistant, Blocks: []api.Block{toolResult}}}, false},

@@ -70,9 +70,6 @@ func validateMessage(message api.Message) error {
 	if message.Role != api.User && message.Role != api.Assistant {
 		return fmt.Errorf("unknown role %q", message.Role)
 	}
-	if len(message.Blocks) == 0 {
-		return errors.New("has no blocks")
-	}
 	for index, block := range message.Blocks {
 		if err := validateBlock(message.Role, block); err != nil {
 			return fmt.Errorf("block %d: %w", index, err)
