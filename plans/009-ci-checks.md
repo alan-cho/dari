@@ -51,7 +51,7 @@ Run `make check` automatically on every pull request and every push to `main`, s
 | # | Task | Completed |
 | - | ---- | --------- |
 | 1 | Add `plans/009-ci-checks.md` | YES |
-| 2 | Pin `typescript` in `web/package.json`; `make check` installs web dependencies frozen and uses the local `tsc` | NO |
+| 2 | Pin `typescript` in `web/package.json`; `make check` installs web dependencies frozen and uses the local `tsc` | YES |
 | 3 | Add `.github/workflows/check.yml` running `make check` on pull requests and pushes to `main` | NO |
 | 4 | Add `.github/pull_request_template.md` (Summary, Plan, Changes, Tests, Verification) | YES |
 | 5 | Open the PR and confirm the workflow passes on GitHub | NO |
