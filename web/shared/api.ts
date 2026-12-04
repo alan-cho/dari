@@ -1,5 +1,8 @@
 export const messagesPath = "/messages";
 export const settingsPath = "/settings";
+export const marketBarsPath = "/market/bars";
+export const accountPath = "/market/account";
+export const ordersPath = "/orders";
 
 export type Role = "user" | "assistant";
 
@@ -70,4 +73,94 @@ export type ErrorResponse = {
   code: string;
   description: string;
   detail?: string;
+};
+
+export type Timeframe = "1Min" | "5Min" | "15Min" | "1Hour" | "1Day";
+
+export const timeframes: Timeframe[] = ["1Min", "5Min", "15Min", "1Hour", "1Day"];
+
+export type Bar = {
+  time: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+};
+
+export type BarsResponse = {
+  symbol: string;
+  timeframe: Timeframe;
+  start: string;
+  end: string;
+  bars: Bar[];
+  truncated: boolean;
+};
+
+export type Side = "buy" | "sell";
+
+export type Order = {
+  id: string;
+  client_order_id: string;
+  symbol: string;
+  side: Side;
+  qty: number;
+  type: string;
+  limit_price?: number;
+  time_in_force: string;
+  status: string;
+  filled_qty: number;
+  filled_avg_price?: number;
+};
+
+export type OrderTags = {
+  model: string;
+  strategy: string;
+  harness: { commit: string; dirty: boolean };
+};
+
+export type PlacedOrder = Order & {
+  submitted_at: string;
+  filled_at?: string;
+  placed_by?: OrderTags;
+};
+
+export type OrderLogEntry = OrderTags & {
+  broker?: string;
+  time: string;
+  tool_use_id: string;
+  tool: string;
+  input: unknown;
+  outcome: string;
+  error?: string;
+};
+
+export type OrderView = {
+  orders: PlacedOrder[];
+  rejected: OrderLogEntry[];
+  truncated: boolean;
+  skipped: number;
+};
+
+export type Position = {
+  symbol: string;
+  qty: number;
+  avg_entry_price: number;
+  market_value: number;
+};
+
+export type Clock = {
+  now: string;
+  is_open: boolean;
+  next_open: string;
+  next_close: string;
+};
+
+export type Account = {
+  cash: number;
+  equity: number;
+  buying_power: number;
+  positions: Position[];
+  open_orders: Order[];
+  clock: Clock;
 };
