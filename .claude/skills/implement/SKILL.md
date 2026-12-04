@@ -9,7 +9,7 @@ Follow these steps, in order. Do not skip a step.
 
 ## 1. Plan
 
-- Find the plan in `/plans` for the work. If none exists, draft one from `plans/TEMPLATE.md` as `DRAFT` and get the user's approval before writing code.
+- Find the plan in `/plans` for the work. If none exists, or the work changes it, follow the `premortem` skill (`.claude/skills/premortem/SKILL.md`) to draft or revise it and get the user's approval before writing code.
 - Set the plan's status to `IN PROGRESS` when implementation starts.
 
 ## 2. Branch
