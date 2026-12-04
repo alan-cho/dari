@@ -24,11 +24,13 @@ type Result struct {
 type handler func(ctx context.Context, settings Settings, input json.RawMessage) Result
 
 type tool struct {
-	definition anthropic.ToolParam
+	definition func(settings Settings) anthropic.ToolParam
 	run        handler
 }
 
-var registry = map[string]tool{}
+var registry = map[string]tool{
+	bashName: {definition: bashDefinition, run: runBash},
+}
 
 func Names() []string {
 	names := make([]string, 0, len(registry))
@@ -39,10 +41,10 @@ func Names() []string {
 	return names
 }
 
-func Definitions(names []string) []anthropic.ToolUnionParam {
+func Definitions(settings Settings, names []string) []anthropic.ToolUnionParam {
 	definitions := make([]anthropic.ToolUnionParam, 0, len(names))
 	for _, name := range names {
-		definition := registry[name].definition
+		definition := registry[name].definition(settings)
 		definitions = append(definitions, anthropic.ToolUnionParam{OfTool: &definition})
 	}
 	return definitions

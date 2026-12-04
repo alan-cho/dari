@@ -94,7 +94,7 @@ func newParams(client Client, system string, messages []anthropic.MessageParam) 
 		Model:     client.model,
 		MaxTokens: client.maxTokens,
 		Messages:  messages,
-		Tools:     tools.Definitions(client.tools.Enabled),
+		Tools:     tools.Definitions(client.tools.Settings, client.tools.Enabled),
 	}
 	if system != "" {
 		params.System = []anthropic.TextBlockParam{{Text: system}}
