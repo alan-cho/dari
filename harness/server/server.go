@@ -21,6 +21,7 @@ func NewHandler(client agent.Client) http.Handler {
 	mux.HandleFunc("POST "+api.MessagesPath, sendHandler(client))
 	mux.HandleFunc("POST "+api.FixtureResetPath, resetHandler(client))
 	mux.HandleFunc("GET "+api.SettingsPath, func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, client.Info()) })
+	mux.HandleFunc("POST "+api.SettingsPath, validateHandler(client))
 	return mux
 }
 
@@ -35,6 +36,28 @@ func sendHandler(client agent.Client) http.HandlerFunc {
 		}
 		writeJSON(w, http.StatusOK, response)
 	}
+}
+
+func validateHandler(client agent.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		merged, err := validateSettings(client, r.Body)
+		if err != nil {
+			status, body := errorResponse(err)
+			writeJSON(w, status, body)
+			return
+		}
+		writeJSON(w, http.StatusOK, merged.API())
+	}
+}
+
+func validateSettings(client agent.Client, body io.Reader) (agent.Settings, error) {
+	var settings api.Settings
+	decoder := json.NewDecoder(body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&settings); err != nil {
+		return agent.Settings{}, herrors.New(herrors.BadRequest, err)
+	}
+	return client.Merge(settings)
 }
 
 func resetHandler(client agent.Client) http.HandlerFunc {

@@ -101,3 +101,32 @@ func GetSettings(ctx context.Context, baseURL string) (SettingsInfo, error) {
 	}
 	return info, nil
 }
+
+func ValidateSettings(ctx context.Context, baseURL string, settings Settings) (Settings, error) {
+	body, err := json.Marshal(settings)
+	if err != nil {
+		return Settings{}, herrors.New(herrors.ServerRequest, err)
+	}
+	endpoint, err := url.JoinPath(baseURL, SettingsPath)
+	if err != nil {
+		return Settings{}, herrors.New(herrors.ServerRequest, err)
+	}
+	httpRequest, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return Settings{}, herrors.New(herrors.ServerRequest, err)
+	}
+	httpRequest.Header.Set("Content-Type", "application/json")
+	httpResponse, err := http.DefaultClient.Do(httpRequest)
+	if err != nil {
+		return Settings{}, herrors.New(herrors.ServerRequest, err)
+	}
+	defer httpResponse.Body.Close()
+	if httpResponse.StatusCode != http.StatusOK {
+		return Settings{}, responseError(httpResponse)
+	}
+	var merged Settings
+	if err := json.NewDecoder(httpResponse.Body).Decode(&merged); err != nil {
+		return Settings{}, herrors.New(herrors.ServerResponse, err)
+	}
+	return merged, nil
+}
