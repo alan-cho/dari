@@ -84,7 +84,7 @@ func callModel(client Client, system string) modelCall {
 
 func callTool(config tools.Config) toolCall {
 	return func(ctx context.Context, toolUse api.Block) api.Block {
-		result := tools.Run(ctx, config.Settings, config.Enabled, toolUse.Name, toolUse.Input)
+		result := tools.Run(ctx, config.Settings, config.Enabled, toolUse.Name, tools.Call{ID: toolUse.ID, Input: toolUse.Input})
 		return api.Block{Type: api.ToolResult, ToolUseID: toolUse.ID, Content: result.Content, IsError: result.IsError}
 	}
 }

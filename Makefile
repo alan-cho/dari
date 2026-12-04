@@ -13,7 +13,7 @@ START_SERVER = $(SERVER_ENV) $(SERVER_BIN) >$(SERVER_LOG) 2>&1 & \
 -include .env
 export
 
-.PHONY: check run\:cli run\:web run\:eval build-server build-eval require-free-ports require-bun server cli model serve stop require-model
+.PHONY: check run\:cli run\:web run\:eval run\:eval\:market build-server build-eval require-free-ports require-bun server cli model serve stop require-model
 
 check: require-bun
 	@test -z "$$(gofmt -l harness)" || { gofmt -l harness; echo "run gofmt -w on the files above"; exit 1; }
@@ -31,6 +31,17 @@ run\:web: model require-bun build-server require-free-ports
 
 run\:eval: model build-server build-eval require-free-ports
 	@$(START_SERVER) $(EVAL_BIN)
+
+MARKET_TOOLS ?= bash,bars,quote,account,place_order,cancel_order
+MARKET_FIXTURE := $(CURDIR)/evals/suites/market/fixture
+
+run\:eval\:market:
+	@workspace=$$(mktemp -d); \
+	case ",$(MARKET_TOOLS)," in *,bars,*) ;; *) mkdir -p $$workspace/data && cp $(MARKET_FIXTURE)/bars/*.csv $$workspace/data/ ;; esac; \
+	$(MAKE) --no-print-directory run:eval SUITES=market TOOLS=$(MARKET_TOOLS) BROKER=fixture FIXTURE_DIR=$(MARKET_FIXTURE) \
+		WORKSPACE=$$workspace ORDER_LOG=$(CURDIR)/$(LOG_DIR)/market-eval-$$(date +%Y%m%d-%H%M%S).orders.jsonl \
+		MAX_BAR_ROWS=10000 MAX_ORDER_NOTIONAL=1000; \
+	status=$$?; rm -rf $$workspace; exit $$status
 
 build-eval:
 	@go build -o $(EVAL_BIN) ./harness/cmd/eval

@@ -23,8 +23,8 @@ const (
 )
 
 type bashInput struct {
-	Command  string `json:"command"`
-	TimeoutS *int   `json:"timeout_s"`
+	Command  string  `json:"command"`
+	TimeoutS *number `json:"timeout_s"`
 }
 
 type bashRequest struct {
@@ -57,8 +57,8 @@ func bashDefinition(settings Settings) anthropic.ToolParam {
 	}
 }
 
-func runBash(ctx context.Context, settings Settings, input json.RawMessage) Result {
-	request, err := parseBashInput(input, settings.BashTimeout)
+func runBash(ctx context.Context, settings Settings, call Call) Result {
+	request, err := parseBashInput(call.Input, settings.BashTimeout)
 	if err != nil {
 		return Result{Content: err.Error(), IsError: true}
 	}
@@ -81,10 +81,11 @@ func parseBashInput(input json.RawMessage, defaultTimeout time.Duration) (bashRe
 	if parsed.TimeoutS == nil {
 		return bashRequest{command: parsed.Command, timeout: defaultTimeout}, nil
 	}
-	if *parsed.TimeoutS < 1 {
-		return bashRequest{}, errors.New("timeout_s must be at least 1")
+	seconds, ok := parsed.TimeoutS.whole()
+	if !ok || seconds < 1 {
+		return bashRequest{}, errors.New("timeout_s must be a whole number of at least 1")
 	}
-	return bashRequest{command: parsed.Command, timeout: time.Duration(*parsed.TimeoutS) * time.Second}, nil
+	return bashRequest{command: parsed.Command, timeout: time.Duration(seconds) * time.Second}, nil
 }
 
 func formatBashResult(run bashRun, timeout time.Duration, outputMax int, spill string) Result {
@@ -107,6 +108,7 @@ func execute(ctx context.Context, workspace string, request bashRequest) bashRun
 	defer cancel()
 	command := exec.CommandContext(ctx, "bash", "-c", request.command)
 	command.Dir = workspace
+	command.Env = scrubEnv(os.Environ())
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
 	command.WaitDelay = pipeWaitDelay

@@ -7,8 +7,8 @@ import (
 )
 
 func TestRun(t *testing.T) {
-	registry["echo"] = tool{run: func(_ context.Context, _ Settings, input json.RawMessage) Result {
-		return Result{Content: string(input)}
+	registry["echo"] = tool{run: func(_ context.Context, _ Settings, call Call) Result {
+		return Result{Content: string(call.Input)}
 	}}
 	t.Cleanup(func() { delete(registry, "echo") })
 	cases := []struct {
@@ -23,7 +23,7 @@ func TestRun(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			result := Run(context.Background(), Settings{}, c.enabled, c.tool, json.RawMessage(`{}`))
+			result := Run(context.Background(), Settings{}, c.enabled, c.tool, Call{Input: json.RawMessage(`{}`)})
 			if result.IsError != c.isError {
 				t.Fatalf("IsError = %v, want %v (%s)", result.IsError, c.isError, result.Content)
 			}

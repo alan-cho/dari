@@ -1,8 +1,10 @@
 package tools
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"dari/harness/config"
@@ -70,8 +72,22 @@ func prepareWorkspace(workspace string) (string, error) {
 	if !info.IsDir() {
 		return "", herrors.New(herrors.ToolSetup, &os.PathError{Op: "workspace", Path: absolute, Err: os.ErrInvalid})
 	}
-	if err := os.MkdirAll(filepath.Join(absolute, OutputsDir), 0o755); err != nil {
+	serverDir, err := os.Getwd()
+	if err != nil {
 		return "", herrors.New(herrors.ToolSetup, err)
 	}
+	if containsPath(absolute, serverDir) {
+		return "", herrors.New(herrors.ToolSetup, fmt.Errorf("workspace %s contains the server directory %s", absolute, serverDir))
+	}
+	for _, dir := range []string{OutputsDir, DataDir} {
+		if err := os.MkdirAll(filepath.Join(absolute, dir), 0o755); err != nil {
+			return "", herrors.New(herrors.ToolSetup, err)
+		}
+	}
 	return absolute, nil
+}
+
+func containsPath(parent string, child string) bool {
+	relative, err := filepath.Rel(parent, child)
+	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
 }

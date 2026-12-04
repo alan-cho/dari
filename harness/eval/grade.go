@@ -3,15 +3,18 @@ package eval
 import (
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
 
 	herrors "dari/harness/errors"
+	"dari/harness/tools"
 )
 
 type Status string
@@ -24,6 +27,8 @@ const (
 	TestsFailed   Status = "tests_failed"
 	RequestFailed Status = "request_failed"
 	GradeFailed   Status = "grade_failed"
+	WrongOrders   Status = "wrong_orders"
+	NoOrders      Status = "no_orders"
 )
 
 const (
@@ -36,13 +41,48 @@ var (
 	answerPattern    = regexp.MustCompile(`(?i)answer[*\s]*:[*\s]*([^\n]+)`)
 	codeBlockPattern = regexp.MustCompile("(?s)```go[^\\n]*\\n(.*?)```")
 	packagePattern   = regexp.MustCompile(`(?m)^package\s+\w+\s*$`)
+	numberPattern    = regexp.MustCompile(`-?\d[\d,]*(\.\d+)?`)
 )
 
-func Grade(ctx context.Context, c Case, reply string, testdataDir string) (Status, error) {
-	if c.Suite == Coding {
+func Grade(ctx context.Context, c Case, reply string, testdataDir string, orders []tools.OrderLogEntry) (Status, error) {
+	switch {
+	case c.Suite == Coding:
 		return gradeCode(ctx, filepath.Join(testdataDir, c.ID+"_test.go"), reply)
+	case c.Orders != nil:
+		return gradeOrders(c.Orders, orders), nil
+	case c.Tolerance != nil:
+		return gradeNumber(c.Answer, *c.Tolerance, reply)
+	default:
+		return gradeAnswer(c.Answer, reply), nil
 	}
-	return gradeAnswer(c.Answer, reply), nil
+}
+
+func gradeNumber(expected string, tolerance float64, reply string) (Status, error) {
+	want, err := strconv.ParseFloat(expected, 64)
+	if err != nil {
+		return GradeFailed, herrors.New(herrors.GradeSetup, err)
+	}
+	answer, ok := lastAnswer(reply)
+	if !ok {
+		return NoAnswer, nil
+	}
+	got, ok := parseNumber(answer)
+	if !ok {
+		return NoAnswer, nil
+	}
+	if math.Abs(got-want) > tolerance {
+		return WrongAnswer, nil
+	}
+	return Passed, nil
+}
+
+func parseNumber(answer string) (float64, bool) {
+	match := numberPattern.FindString(answer)
+	if match == "" {
+		return 0, false
+	}
+	value, err := strconv.ParseFloat(strings.ReplaceAll(match, ",", ""), 64)
+	return value, err == nil
 }
 
 func gradeAnswer(expected string, reply string) Status {

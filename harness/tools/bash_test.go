@@ -17,6 +17,10 @@ func TestParseBashInput(t *testing.T) {
 	}{
 		{"uses the default timeout when none is set", `{"command":"ls"}`, 30 * time.Second, true},
 		{"uses the timeout the model sets", `{"command":"ls","timeout_s":600}`, 600 * time.Second, true},
+		{"accepts a timeout sent as a numeric string", `{"command":"ls","timeout_s":"60"}`, 60 * time.Second, true},
+		{"accepts a whole timeout written as a decimal", `{"command":"ls","timeout_s":"60.0"}`, 60 * time.Second, true},
+		{"rejects a fractional timeout", `{"command":"ls","timeout_s":1.5}`, 0, false},
+		{"rejects a timeout that is not a number", `{"command":"ls","timeout_s":"soon"}`, 0, false},
 		{"rejects a timeout below one second", `{"command":"ls","timeout_s":0}`, 0, false},
 		{"rejects a missing command", `{"timeout_s":5}`, 0, false},
 		{"rejects malformed JSON", `{"command":`, 0, false},

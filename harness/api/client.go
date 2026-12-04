@@ -12,7 +12,10 @@ import (
 	herrors "dari/harness/errors"
 )
 
-const MessagesPath = "/messages"
+const (
+	MessagesPath     = "/messages"
+	FixtureResetPath = "/fixture/reset"
+)
 
 func Send(ctx context.Context, baseURL string, request SendRequest) (SendResponse, error) {
 	body, err := json.Marshal(request)
@@ -49,4 +52,24 @@ func errorCode(body io.Reader) herrors.Code {
 		return herrors.ServerResponse
 	}
 	return response.Code
+}
+
+func ResetFixture(ctx context.Context, baseURL string) error {
+	endpoint, err := url.JoinPath(baseURL, FixtureResetPath)
+	if err != nil {
+		return herrors.New(herrors.ServerRequest, err)
+	}
+	httpRequest, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, nil)
+	if err != nil {
+		return herrors.New(herrors.ServerRequest, err)
+	}
+	httpResponse, err := http.DefaultClient.Do(httpRequest)
+	if err != nil {
+		return herrors.New(herrors.ServerRequest, err)
+	}
+	defer httpResponse.Body.Close()
+	if httpResponse.StatusCode != http.StatusNoContent {
+		return herrors.New(errorCode(httpResponse.Body), fmt.Errorf("server responded %s", httpResponse.Status))
+	}
+	return nil
 }
