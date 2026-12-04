@@ -1,7 +1,7 @@
 import index from "../client/index.html";
-import { messagesPath } from "../shared/api.ts";
+import { messagesPath, settingsPath } from "../shared/api.ts";
 import { requireURL } from "./config.ts";
-import { forwardMessages } from "./proxy.ts";
+import { forward } from "./proxy.ts";
 
 const serverURL = requireURL("SERVER_URL");
 const webURL = requireURL("WEB_URL");
@@ -12,7 +12,8 @@ const server = Bun.serve({
   development: true,
   routes: {
     "/": index,
-    [messagesPath]: { POST: forwardMessages(serverURL) },
+    [messagesPath]: { POST: forward(serverURL, messagesPath) },
+    [settingsPath]: { GET: forward(serverURL, settingsPath), POST: forward(serverURL, settingsPath) },
   },
 });
 

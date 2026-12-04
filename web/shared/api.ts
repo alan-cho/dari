@@ -1,4 +1,5 @@
 export const messagesPath = "/messages";
+export const settingsPath = "/settings";
 
 export type Role = "user" | "assistant";
 
@@ -28,9 +29,29 @@ export type Message = {
   blocks: Block[];
 };
 
+export type Settings = {
+  model?: string;
+  maxTokens?: number;
+  strategy?: string;
+  tools?: string[];
+  maxTurns?: number;
+  bashTimeoutS?: number;
+  toolOutputMax?: number;
+  maxBarRows?: number;
+  maxOrderNotional?: number;
+};
+
+export type SettingsInfo = {
+  defaults: Required<Settings>;
+  limits: Record<string, number>;
+  options: { strategy: string[]; tools: string[] };
+  broker: string;
+};
+
 export type SendRequest = {
   messages: Message[];
   input: string;
+  settings: Settings;
 };
 
 export type Usage = {
@@ -42,9 +63,11 @@ export type SendResponse = {
   messages: Message[];
   reply: string;
   usage: Usage;
+  settings: Required<Settings>;
 };
 
 export type ErrorResponse = {
   code: string;
   description: string;
+  detail?: string;
 };
