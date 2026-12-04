@@ -47,6 +47,14 @@ Date:
 
 - \[`DATE`\] - \[`DECISION`\]: `[PURPOSE OF DECISION]`
 
+## Risks
+
+*Every way the plan could fail that was found while challenging it, and what was done about it. A plan is ready for approval when no `BLOCKING` risk is `OPEN`.*
+
+| #             | Risk                                         | Severity                | Status                                  | Response                                     |
+| ------------- | -------------------------------------------- | ----------------------- | --------------------------------------- | -------------------------------------------- |
+| `RISK NUMBER` | `GIVEN WHAT INPUT OR STATE, WHAT GOES WRONG` | `BLOCKING` / `MINOR`    | `OPEN` / `MITIGATED` / `ACCEPTED`       | `PLAN CHANGE, OR WHY THE RISK IS ACCEPTABLE` |
+
 ## Work Breakdown
 
 *Break down implementation plan into general groupings of work. Do not create detailed descriptions of the tasks.*
