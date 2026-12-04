@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"dari/harness/api"
+	"dari/harness/tools"
 )
 
 type Strategy string
@@ -34,7 +35,7 @@ func single(ctx context.Context, client Client, request []api.Message) ([]api.Me
 }
 
 func planThenAnswer(ctx context.Context, client Client, request []api.Message) ([]api.Message, api.Usage, error) {
-	withPlan, planUsage, err := loop(ctx, client, planSystem, request)
+	withPlan, planUsage, err := loop(ctx, withoutOrderTools(client), planSystem, request)
 	if err != nil {
 		return nil, api.Usage{}, err
 	}
@@ -43,6 +44,11 @@ func planThenAnswer(ctx context.Context, client Client, request []api.Message) (
 		return nil, api.Usage{}, err
 	}
 	return answered, addUsage(planUsage, answerUsage), nil
+}
+
+func withoutOrderTools(client Client) Client {
+	client.tools.Enabled = tools.WithoutOrderTools(client.tools.Enabled)
+	return client
 }
 
 func userMessage(text string) api.Message {

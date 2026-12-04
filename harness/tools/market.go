@@ -12,28 +12,33 @@ import (
 	"time"
 
 	"dari/harness/config"
+	herrors "dari/harness/errors"
 	"dari/harness/market"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
 )
 
 const (
-	barsName      = "bars"
-	quoteName     = "quote"
-	accountName   = "account"
-	maxBarRowsEnv = "MAX_BAR_ROWS"
-	fileDateFmt   = "20060102"
+	barsName       = "bars"
+	quoteName      = "quote"
+	accountName    = "account"
+	maxBarRowsEnv  = "MAX_BAR_ROWS"
+	maxNotionalEnv = "MAX_ORDER_NOTIONAL"
+	orderLogEnv    = "ORDER_LOG"
+	fileDateFmt    = "20060102"
 )
 
 var DataDir = "data"
 
 type MarketSettings struct {
-	Broker     market.Broker
-	MaxBarRows int
+	Broker           market.Broker
+	MaxBarRows       int
+	MaxOrderNotional float64
+	OrderLog         string
 }
 
 func marketTools() []string {
-	return []string{barsName, quoteName, accountName}
+	return append([]string{barsName, quoteName, accountName}, OrderTools()...)
 }
 
 func UsesBroker(enabled []string) bool {
@@ -45,16 +50,42 @@ func UsesBroker(enabled []string) bool {
 	return false
 }
 
-func LoadMarket() (MarketSettings, error) {
-	broker, err := market.Load()
-	if err != nil {
-		return MarketSettings{}, err
-	}
+func LoadMarket(workspace string) (MarketSettings, error) {
 	maxBarRows, err := config.RequirePositiveInt(maxBarRowsEnv)
 	if err != nil {
 		return MarketSettings{}, err
 	}
-	return MarketSettings{Broker: broker, MaxBarRows: int(maxBarRows)}, nil
+	maxNotional, err := config.RequirePositiveInt(maxNotionalEnv)
+	if err != nil {
+		return MarketSettings{}, err
+	}
+	orderLog, err := prepareOrderLog(workspace)
+	if err != nil {
+		return MarketSettings{}, err
+	}
+	broker, err := market.Load()
+	if err != nil {
+		return MarketSettings{}, err
+	}
+	return MarketSettings{Broker: broker, MaxBarRows: int(maxBarRows), MaxOrderNotional: float64(maxNotional), OrderLog: orderLog}, nil
+}
+
+func prepareOrderLog(workspace string) (string, error) {
+	path, err := config.Require(orderLogEnv)
+	if err != nil {
+		return "", err
+	}
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return "", herrors.New(herrors.ToolSetup, err)
+	}
+	if containsPath(workspace, absolute) {
+		return "", herrors.New(herrors.ToolSetup, fmt.Errorf("%s=%s is inside the workspace %s, where bash could edit it", orderLogEnv, absolute, workspace))
+	}
+	if err := os.MkdirAll(filepath.Dir(absolute), 0o755); err != nil {
+		return "", herrors.New(herrors.ToolSetup, err)
+	}
+	return absolute, nil
 }
 
 type barsInput struct {
@@ -107,9 +138,9 @@ func accountDefinition(Settings) anthropic.ToolParam {
 	}
 }
 
-func runBars(ctx context.Context, settings Settings, input json.RawMessage) Result {
+func runBars(ctx context.Context, settings Settings, call Call) Result {
 	var parsed barsInput
-	if err := json.Unmarshal(input, &parsed); err != nil {
+	if err := json.Unmarshal(call.Input, &parsed); err != nil {
 		return errorResult(fmt.Errorf("input is not valid JSON: %w", err))
 	}
 	clock, err := settings.Market.Broker.Clock(ctx)
@@ -184,9 +215,9 @@ func formatBarsResult(path string, bars market.Bars, maxRows int) string {
 	return strings.Join(lines, "\n")
 }
 
-func runQuote(ctx context.Context, settings Settings, input json.RawMessage) Result {
+func runQuote(ctx context.Context, settings Settings, call Call) Result {
 	var parsed symbolInput
-	if err := json.Unmarshal(input, &parsed); err != nil {
+	if err := json.Unmarshal(call.Input, &parsed); err != nil {
 		return errorResult(fmt.Errorf("input is not valid JSON: %w", err))
 	}
 	symbol, err := parseSymbol(parsed.Symbol)
@@ -197,7 +228,7 @@ func runQuote(ctx context.Context, settings Settings, input json.RawMessage) Res
 	return jsonResult(quote, err)
 }
 
-func runAccount(ctx context.Context, settings Settings, _ json.RawMessage) Result {
+func runAccount(ctx context.Context, settings Settings, _ Call) Result {
 	account, err := settings.Market.Broker.Account(ctx)
 	return jsonResult(account, err)
 }

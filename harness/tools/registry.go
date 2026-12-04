@@ -22,7 +22,12 @@ type Result struct {
 	IsError bool
 }
 
-type handler func(ctx context.Context, settings Settings, input json.RawMessage) Result
+type Call struct {
+	ID    string
+	Input json.RawMessage
+}
+
+type handler func(ctx context.Context, settings Settings, call Call) Result
 
 type tool struct {
 	definition func(settings Settings) anthropic.ToolParam
@@ -30,10 +35,12 @@ type tool struct {
 }
 
 var registry = map[string]tool{
-	bashName:    {definition: bashDefinition, run: runBash},
-	barsName:    {definition: barsDefinition, run: runBars},
-	quoteName:   {definition: quoteDefinition, run: runQuote},
-	accountName: {definition: accountDefinition, run: runAccount},
+	bashName:        {definition: bashDefinition, run: runBash},
+	barsName:        {definition: barsDefinition, run: runBars},
+	quoteName:       {definition: quoteDefinition, run: runQuote},
+	accountName:     {definition: accountDefinition, run: runAccount},
+	placeOrderName:  {definition: placeOrderDefinition, run: runPlaceOrder},
+	cancelOrderName: {definition: cancelOrderDefinition, run: runCancelOrder},
 }
 
 func Names() []string {
@@ -54,10 +61,10 @@ func Definitions(settings Settings, names []string) []anthropic.ToolUnionParam {
 	return definitions
 }
 
-func Run(ctx context.Context, settings Settings, enabled []string, name string, input json.RawMessage) Result {
+func Run(ctx context.Context, settings Settings, enabled []string, name string, call Call) Result {
 	selected, ok := registry[name]
 	if !ok || !slices.Contains(enabled, name) {
 		return Result{Content: fmt.Sprintf("unknown tool %q", name), IsError: true}
 	}
-	return selected.run(ctx, settings, input)
+	return selected.run(ctx, settings, call)
 }

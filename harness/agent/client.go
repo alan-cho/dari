@@ -39,7 +39,7 @@ func CreateClient() (Client, error) {
 		return Client{}, err
 	}
 	if tools.UsesBroker(toolConfig.Enabled) {
-		toolConfig.Settings.Market, err = tools.LoadMarket()
+		toolConfig.Settings.Market, err = tools.LoadMarket(toolConfig.Settings.Workspace)
 		if err != nil {
 			return Client{}, err
 		}

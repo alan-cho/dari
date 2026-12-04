@@ -57,8 +57,8 @@ func bashDefinition(settings Settings) anthropic.ToolParam {
 	}
 }
 
-func runBash(ctx context.Context, settings Settings, input json.RawMessage) Result {
-	request, err := parseBashInput(input, settings.BashTimeout)
+func runBash(ctx context.Context, settings Settings, call Call) Result {
+	request, err := parseBashInput(call.Input, settings.BashTimeout)
 	if err != nil {
 		return Result{Content: err.Error(), IsError: true}
 	}

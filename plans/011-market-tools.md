@@ -117,6 +117,8 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 - 2026-12-04 - The market suite runs on the configured `MODEL` with no score target: the user plans to retrain an open-source trading model, so this plan builds the interface and its measurement.
 - 2026-12-04 - Paper Alpaca keys may sit in the server environment while `bash` is unsandboxed. This overrides plan 008's no-credentials rule for paper keys only: losses are fake money, and the harness removes the keys from `bash`'s environment and keeps the repo out of the workspace. Any live-trading plan must sandbox `bash` first.
 - 2026-12-04 - Duplicate orders after a failed and resent request are accepted: paper money; the order log and `account` make them visible.
+- 2026-12-04 - Tool handlers receive a `Call{ID, Input}` instead of the raw input: `place_order` needs the `tool_use` id for `client_order_id` and the order log. The loop passes the id it already has, a one-line change.
+- 2026-12-04 - Order log outcomes are `submitted`, `rejected_by_harness` (bad input or over the limit), `rejected_by_broker`, `cancelled`, and `cancel_failed`.
 - 2026-12-04 - Bars are adjusted (`adjustment=all`) and come from the SIP feed: required by `BUILDING_STRATEGIES.md` §2, and free for data older than 15 minutes.
 
 ## Risks
@@ -146,7 +148,7 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 | 2 | Shared lenient number type, applied to `bash` `timeout_s`; `bash` env denylist and the `WORKSPACE` check, with tests showing a parent `ALPACA_*` variable is not visible and a repo `WORKSPACE` is refused; run the existing evals | YES |
 | 3 | `harness/market`: `Broker` interface, domain types, `fixture` adapter, `market.Load` (fixture only), and the `BrokerSetup` code, with tests | YES |
 | 4 | Read tools (`bars`, `quote`, `account`), symbol and date parsing, `data/` dir, with fixture tests | YES |
-| 5 | Order tools (`place_order`, `cancel_order`), notional limit, `ORDER_LOG`, order tools removed from the planning pass, with fixture tests | NO |
+| 5 | Order tools (`place_order`, `cancel_order`), notional limit, `ORDER_LOG`, order tools removed from the planning pass, with fixture tests | YES |
 | 6 | Scripted-model loop test against the fixture, covering bars, account, and order | NO |
 | 7 | `alpaca` adapter (paper URLs, SIP adjusted bars, IEX quote, paging, timeout), enabled in `market.Load`, with `httptest` tests | NO |
 | 8 | `.env.example` and README: Alpaca paper setup, new variables, plain rendering of market tools | NO |

@@ -45,7 +45,7 @@ func TestRunBars(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			result := runBars(t.Context(), fixtureSettings(t, c.maxRows), json.RawMessage(c.input))
+			result := runBars(t.Context(), fixtureSettings(t, c.maxRows), Call{Input: json.RawMessage(c.input)})
 			if result.IsError != c.isError {
 				t.Fatalf("result = %+v", result)
 			}
@@ -60,7 +60,7 @@ func TestRunBars(t *testing.T) {
 
 func TestRunBarsWritesReadableCSV(t *testing.T) {
 	settings := fixtureSettings(t, 10)
-	result := runBars(t.Context(), settings, json.RawMessage(`{"symbol":"AAPL","start":"2026-06-02","end":"2026-06-03"}`))
+	result := runBars(t.Context(), settings, Call{Input: json.RawMessage(`{"symbol":"AAPL","start":"2026-06-02","end":"2026-06-03"}`)})
 	if result.IsError {
 		t.Fatal(result.Content)
 	}
@@ -75,7 +75,7 @@ func TestRunBarsWritesReadableCSV(t *testing.T) {
 }
 
 func TestRunQuoteUppercasesTheSymbol(t *testing.T) {
-	result := runQuote(t.Context(), fixtureSettings(t, 10), json.RawMessage(`{"symbol":"aapl"}`))
+	result := runQuote(t.Context(), fixtureSettings(t, 10), Call{Input: json.RawMessage(`{"symbol":"aapl"}`)})
 	if result.IsError || !strings.Contains(result.Content, `"ask":102`) {
 		t.Fatalf("result = %+v", result)
 	}
