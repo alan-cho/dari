@@ -65,5 +65,5 @@ Add a `plan` skill that Claude follows to draft and revise plans in `/plans` wit
 | - | ---- | --------- |
 | 1 | Add `plans/010-plan-skill.md` | YES |
 | 2 | Add `Risks` section to `plans/TEMPLATE.md` | YES |
-| 3 | Add `.claude/skills/plan/SKILL.md` | NO |
+| 3 | Add `.claude/skills/plan/SKILL.md` | YES |
 | 4 | `implement` step 1 invokes the `plan` skill | NO |
