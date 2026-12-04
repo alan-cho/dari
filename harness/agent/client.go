@@ -2,6 +2,7 @@ package agent
 
 import (
 	"dari/harness/config"
+	"dari/harness/tools"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
 )
@@ -17,6 +18,7 @@ type Client struct {
 	model     string
 	maxTokens int64
 	strategy  Strategy
+	tools     tools.Config
 }
 
 func CreateClient() (Client, error) {
@@ -32,5 +34,9 @@ func CreateClient() (Client, error) {
 	if err != nil {
 		return Client{}, err
 	}
-	return Client{api: anthropic.NewClient(), model: model, maxTokens: maxTokens, strategy: Strategy(strategy)}, nil
+	toolConfig, err := tools.Load()
+	if err != nil {
+		return Client{}, err
+	}
+	return Client{api: anthropic.NewClient(), model: model, maxTokens: maxTokens, strategy: Strategy(strategy), tools: toolConfig}, nil
 }

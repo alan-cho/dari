@@ -11,6 +11,7 @@ var statuses = map[herrors.Code]int{
 	herrors.Truncated:          http.StatusUnprocessableEntity,
 	herrors.Refused:            http.StatusUnprocessableEntity,
 	herrors.UnsupportedToolUse: http.StatusUnprocessableEntity,
+	herrors.TurnLimit:          http.StatusUnprocessableEntity,
 	herrors.APIRequest:         http.StatusBadGateway,
 	herrors.UnexpectedStop:     http.StatusBadGateway,
 }

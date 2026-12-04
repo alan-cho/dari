@@ -54,3 +54,22 @@ func RequireOneOf(name string, allowed []string) (string, error) {
 	}
 	return value, nil
 }
+
+func OptionalList(name string, allowed []string) ([]string, error) {
+	return parseList(name, os.Getenv(name), allowed)
+}
+
+func parseList(name string, value string, allowed []string) ([]string, error) {
+	var items []string
+	for _, item := range strings.Split(value, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" || slices.Contains(items, item) {
+			continue
+		}
+		if !slices.Contains(allowed, item) {
+			return nil, herrors.New(herrors.InvalidEnv, fmt.Errorf("%s has %q, which is not one of %s", name, item, strings.Join(allowed, ", ")))
+		}
+		items = append(items, item)
+	}
+	return items, nil
+}

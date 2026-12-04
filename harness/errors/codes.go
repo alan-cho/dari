@@ -20,6 +20,8 @@ const (
 	InvalidCases       Code = "INVALID_CASES"
 	GradeSetup         Code = "GRADE_SETUP"
 	RecordWrite        Code = "RECORD_WRITE"
+	TurnLimit          Code = "TURN_LIMIT"
+	ToolSetup          Code = "TOOL_SETUP"
 )
 
 const unrecognizedDescription = "unrecognized error code"
@@ -42,6 +44,8 @@ var descriptions = map[Code]string{
 	InvalidCases:       "eval cases could not be read",
 	GradeSetup:         "eval could not prepare a reply for grading",
 	RecordWrite:        "eval run could not be saved",
+	TurnLimit:          "model reached the turn limit before finishing",
+	ToolSetup:          "tool workspace is missing or unwritable",
 }
 
 func describe(code Code) string {

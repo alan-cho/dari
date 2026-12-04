@@ -74,7 +74,7 @@ Let the model act, not just answer: run a ReAct-style loop that executes tool ca
 | - | ---- | --------- |
 | 1 | Add `plans/008-tool-loop.md` | YES |
 | 2 | Block-based `api.Message` in Go and `web/shared/api.ts`; conversion to and from SDK params; server validation | YES |
-| 3 | Tool registry, tool config (`TOOLS`, `WORKSPACE`, `MAX_TURNS`, `BASH_TIMEOUT`, `TOOL_OUTPUT_MAX`), new error codes | NO |
+| 3 | Tool registry, tool config (`TOOLS`, `WORKSPACE`, `MAX_TURNS`, `BASH_TIMEOUT`, `TOOL_OUTPUT_MAX`), new error codes | YES |
 | 4 | Tool loop replacing `complete` in both strategies, with summed usage and the turn limit | NO |
 | 5 | `bash` tool: process-group timeout, combined output, middle truncation, full output spilled to a file | NO |
 | 6 | REPL and web render `tool_use` and `tool_result` as plain lines | NO |

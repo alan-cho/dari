@@ -1,0 +1,57 @@
+package tools
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/anthropics/anthropic-sdk-go/v2"
+)
+
+type Settings struct {
+	Workspace   string
+	BashTimeout time.Duration
+	OutputMax   int
+}
+
+type Result struct {
+	Content string
+	IsError bool
+}
+
+type handler func(ctx context.Context, settings Settings, input json.RawMessage) Result
+
+type tool struct {
+	definition anthropic.ToolParam
+	run        handler
+}
+
+var registry = map[string]tool{}
+
+func Names() []string {
+	names := make([]string, 0, len(registry))
+	for name := range registry {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+func Definitions(names []string) []anthropic.ToolUnionParam {
+	definitions := make([]anthropic.ToolUnionParam, 0, len(names))
+	for _, name := range names {
+		definition := registry[name].definition
+		definitions = append(definitions, anthropic.ToolUnionParam{OfTool: &definition})
+	}
+	return definitions
+}
+
+func Run(ctx context.Context, settings Settings, enabled []string, name string, input json.RawMessage) Result {
+	selected, ok := registry[name]
+	if !ok || !slices.Contains(enabled, name) {
+		return Result{Content: fmt.Sprintf("unknown tool %q", name), IsError: true}
+	}
+	return selected.run(ctx, settings, input)
+}
