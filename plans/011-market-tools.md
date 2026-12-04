@@ -144,8 +144,8 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 | - | ---- | --------- |
 | 1 | Add `plans/011-market-tools.md` | YES |
 | 2 | Shared lenient number type, applied to `bash` `timeout_s`; `bash` env denylist and the `WORKSPACE` check, with tests showing a parent `ALPACA_*` variable is not visible and a repo `WORKSPACE` is refused; run the existing evals | YES |
-| 3 | `harness/market`: `Broker` interface, domain types, `fixture` adapter, and `market.Load` (fixture only), with tests | NO |
-| 4 | Read tools (`bars`, `quote`, `account`), symbol and date parsing, `data/` dir, `BrokerSetup` code, with fixture tests | NO |
+| 3 | `harness/market`: `Broker` interface, domain types, `fixture` adapter, `market.Load` (fixture only), and the `BrokerSetup` code, with tests | YES |
+| 4 | Read tools (`bars`, `quote`, `account`), symbol and date parsing, `data/` dir, with fixture tests | NO |
 | 5 | Order tools (`place_order`, `cancel_order`), notional limit, `ORDER_LOG`, order tools removed from the planning pass, with fixture tests | NO |
 | 6 | Scripted-model loop test against the fixture, covering bars, account, and order | NO |
 | 7 | `alpaca` adapter (paper URLs, SIP adjusted bars, IEX quote, paging, timeout), enabled in `market.Load`, with `httptest` tests | NO |

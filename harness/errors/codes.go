@@ -21,6 +21,7 @@ const (
 	RecordWrite    Code = "RECORD_WRITE"
 	TurnLimit      Code = "TURN_LIMIT"
 	ToolSetup      Code = "TOOL_SETUP"
+	BrokerSetup    Code = "BROKER_SETUP"
 )
 
 const unrecognizedDescription = "unrecognized error code"
@@ -44,6 +45,7 @@ var descriptions = map[Code]string{
 	RecordWrite:    "eval run could not be saved",
 	TurnLimit:      "model reached the turn limit before finishing",
 	ToolSetup:      "tool workspace is missing or unwritable",
+	BrokerSetup:    "broker could not be set up",
 }
 
 func describe(code Code) string {
