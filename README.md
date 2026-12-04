@@ -8,6 +8,8 @@
 
 Copy `.env.example` to `.env` and set its values.
 
+Run `make hooks` once per clone. New git worktrees, including ones Orca creates, then get a copy of `.env` automatically.
+
 ## Run
 
 - `make run:cli` starts the server and the terminal client.

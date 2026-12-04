@@ -14,11 +14,20 @@ Follow these steps, in order. Do not skip a step.
 
 ## 2. Branch
 
-- Work in a worktree branched from the latest `main`, never on `main` itself:
+- Work in a worktree branched from the latest `main`, never on `main` itself.
+- If the session already runs in a linked worktree (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`), for example one Orca created, and its branch is not `main` and has no commits beyond `origin/main`, use it:
+  ```
+  git fetch origin
+  test -z "$(git rev-list origin/main..HEAD)"
+  git branch -m <type>/<name>
+  git rebase --autostash origin/main
+  test -f .env || cp "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.env" .env
+  ```
+- Otherwise create one:
   ```
   git fetch origin
   git worktree add .worktrees/<name> -b <type>/<name> origin/main
-  cp .env .worktrees/<name>/.env
+  test -f .worktrees/<name>/.env || cp .env .worktrees/<name>/.env
   ```
 - `<type>` matches the commit prefix (`feat`, `ref`, `fix`, `docs`, `chore`). `<name>` is short kebab-case, such as `tool-loop` for branch `feat/tool-loop`.
 - One worktree and one branch per plan.

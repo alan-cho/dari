@@ -1,0 +1,8 @@
+#!/bin/sh
+new_worktree="0000000000000000000000000000000000000000"
+[ "$1" = "$new_worktree" ] || exit 0
+main_checkout="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+worktree="$(git rev-parse --show-toplevel)"
+if [ -f "$main_checkout/.env" ] && [ ! -e "$worktree/.env" ]; then
+	cp "$main_checkout/.env" "$worktree/.env" && echo "copied .env into $worktree"
+fi
