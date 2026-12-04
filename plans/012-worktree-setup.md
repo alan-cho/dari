@@ -63,5 +63,5 @@ None. This is repository tooling with no architectural pattern.
 | # | Task | Completed |
 | - | ---- | --------- |
 | 1 | Add `plans/012-worktree-setup.md` | YES |
-| 2 | `.githooks/post-checkout`, `make hooks`, README; verify that a new worktree gets `.env` and that a branch switch does nothing | NO |
+| 2 | `.githooks/post-checkout`, `make hooks`, README; verify that a new worktree gets `.env` and that a branch switch does nothing | YES |
 | 3 | `implement` skill step 2: reuse the current worktree, with the fallback `.env` copy | NO |

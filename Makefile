@@ -13,7 +13,11 @@ START_SERVER = $(SERVER_ENV) $(SERVER_BIN) >$(SERVER_LOG) 2>&1 & \
 -include .env
 export
 
-.PHONY: check run\:cli run\:web run\:eval run\:eval\:market build-server build-eval require-free-ports require-bun server cli model serve stop require-model
+.PHONY: hooks check run\:cli run\:web run\:eval run\:eval\:market build-server build-eval require-free-ports require-bun server cli model serve stop require-model
+
+hooks:
+	@git config core.hooksPath "$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")/.githooks"
+	@echo "git hooks enabled from $$(git config core.hooksPath)"
 
 check: require-bun
 	@test -z "$$(gofmt -l harness)" || { gofmt -l harness; echo "run gofmt -w on the files above"; exit 1; }
