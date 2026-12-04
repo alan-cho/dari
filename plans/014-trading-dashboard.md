@@ -1,6 +1,6 @@
 # Plan: Trading Dashboard
 
-Status: `IN PROGRESS`
+Status: `COMPLETE`
 
 Date: 2026-12-04
 
@@ -144,4 +144,17 @@ Turn the web terminal into a dashboard that shows, beside the chat, a price char
 | 2 | `server.Reads` wiring; `BROKER_REQUEST`; `broker` on order log entries; strict and lenient order log readers in `harness/tools` (eval tests moved); `Broker.Orders` and `market.OrderRecord` in the fixture and Alpaca adapters (`httptest` test); `GET /orders` joining broker orders with the log, `GET /market/bars` with `defaultLookback`, `GET /market/account`. Tests: lenient read with a partial line, the join (agent, outside the agent, harness-rejected), fixture fill times, broker and symbol filtering, lookback per timeframe, error codes. Run `GET /orders` once against a paper account | YES |
 | 3 | Web: proxy forwards path and query, routes for the new paths, `api.ts` types, `tsconfig.test.json` and `bun test` in `make check`, pure transforms with tests | YES |
 | 4 | Web: add `lightweight-charts`; grid layout, chart panel with markers, account and orders panel, refresh after every reply. Typecheck, and run `make run:web` by hand against the fixture broker with a temporary `-order-log` | YES |
-| 5 | README: the dashboard, its routes, and what each panel shows | NO |
+| 5 | README: the dashboard, its routes, and what each panel shows | YES |
+
+## Results
+
+- **Paper account (task 2).** `GET /orders`, `GET /market/account`, and `GET /market/bars?symbol=SPY&timeframe=1Hour` ran against the Alpaca paper account. Order history decoded `submitted_at` with microseconds and a null `filled_at` on cancelled orders. The two existing orders showed as placed outside the agent, which is correct: the default order log had no entries for them. This settles plan 011's risk 15 for the order-history endpoint.
+- **Dashboard (task 4).** Checked in headless Chrome at 1500 and 900 pixels wide, against a copy of the market fixture with `is_open: true`. The committed fixture's market is closed, so its orders queue and never fill, and correctly get no arrow.
+  - Through the terminal, `llama3.2:3b` bought 3 ACME, sold 1 ACME, and bought 2 BOLT. A 100000-share order was refused by the harness.
+  - The chart switched to BOLT after the agent traded it, and drew one arrow per fill at the fill bar, labelled `B 2 @ 231.50`.
+  - The orders list showed the fills with their model tag and the rejection from the order log. The account panel showed the new positions.
+  - Asking for `1Hour` bars, which the fixture lacks, showed the `BROKER_REQUEST` cause above an empty chart.
+- **Deviations.**
+  - The lookback function is `chartLookback` in `harness/tools/chart.go`, not `defaultLookback`.
+  - Eval's `ReadOrdersSince` stays in `harness/eval` and calls the moved strict parser, so its test did not move.
+- **Colors.** Up and down use the dataviz reference pair blue `#338ced` and red `#eb6263`. It passed the palette validator on the page surface `#0d1117`: CVD ΔE 20.7, contrast ≥ 3:1. Fills are also told apart by arrow direction and the B/S label, not by color alone.
