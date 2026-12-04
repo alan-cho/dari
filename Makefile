@@ -13,7 +13,15 @@ START_SERVER = $(SERVER_ENV) $(SERVER_BIN) >$(SERVER_LOG) 2>&1 & \
 -include .env
 export
 
-.PHONY: run\:cli run\:web run\:eval build-server build-eval require-free-ports require-bun server cli model serve stop require-model
+.PHONY: check run\:cli run\:web run\:eval build-server build-eval require-free-ports require-bun server cli model serve stop require-model
+
+check: require-bun
+	@test -z "$$(gofmt -l harness)" || { gofmt -l harness; echo "run gofmt -w on the files above"; exit 1; }
+	@go vet ./...
+	@go build ./...
+	@go test ./...
+	@cd web && bun install --frozen-lockfile --silent
+	@cd web && for project in client server shared; do bunx --bun tsc --noEmit -p $$project/tsconfig.json || exit 1; done
 
 run\:cli: model build-server require-free-ports
 	@$(START_SERVER) go run ./harness/cmd/cli
