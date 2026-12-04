@@ -22,6 +22,8 @@ type Run struct {
 	Model     string          `json:"model"`
 	MaxTokens int64           `json:"maxTokens"`
 	Strategy  string          `json:"strategy"`
+	Tools     []string        `json:"tools"`
+	MaxTurns  int             `json:"maxTurns"`
 	Results   []Result        `json:"results"`
 	Summary   map[Suite]Tally `json:"summary"`
 }
@@ -30,6 +32,8 @@ type Tally struct {
 	Passed     int       `json:"passed"`
 	Total      int       `json:"total"`
 	Usage      api.Usage `json:"usage"`
+	Turns      int       `json:"turns"`
+	ToolCalls  int       `json:"toolCalls"`
 	DurationMs int64     `json:"durationMs"`
 }
 
@@ -40,6 +44,8 @@ func Summarize(results []Result) map[Suite]Tally {
 		tally.Total++
 		tally.Usage.Prompt += result.Usage.Prompt
 		tally.Usage.Output += result.Usage.Output
+		tally.Turns += result.Turns
+		tally.ToolCalls += result.ToolCalls
 		tally.DurationMs += result.DurationMs
 		if result.Status == Passed {
 			tally.Passed++

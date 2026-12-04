@@ -1,6 +1,6 @@
 # Plan: Tool Loop and Bash Tool
 
-Status: `DRAFT`
+Status: `COMPLETE`
 
 Date: 2026-12-04
 
@@ -65,15 +65,32 @@ Let the model act, not just answer: run a ReAct-style loop that executes tool ca
 - 2026-12-04 - `MAX_TURNS` is required: a safety limit on runaway loops and cost until the meter plan gives the model its own budget signal.
 - 2026-12-04 - No sandbox in this plan: `bash` runs with the user's permissions inside `WORKSPACE`. Until the sandbox plan lands, run tool-enabled sessions only in a container or VM, with no broker or API credentials in the environment.
 - 2026-12-04 - Tool failures go to the model as `is_error` results rather than harness errors, so the model can recover.
+- 2026-12-04 - No `thinking` block type: the harness targets open-source models through Ollama, which neither signs thinking nor requires it to be passed back, so thinking blocks are dropped from the transcript.
+- 2026-12-04 - Evals run against the local open-source model, not a frontier model: that is the model the harness is built for.
 
 ## Work Breakdown
 
 | # | Task | Completed |
 | - | ---- | --------- |
 | 1 | Add `plans/008-tool-loop.md` | YES |
-| 2 | Block-based `api.Message` in Go and `web/shared/api.ts`; conversion to and from SDK params; server validation | NO |
-| 3 | Tool registry, tool config (`TOOLS`, `WORKSPACE`, `MAX_TURNS`, `BASH_TIMEOUT`, `TOOL_OUTPUT_MAX`), new error codes | NO |
-| 4 | Tool loop replacing `complete` in both strategies, with summed usage and the turn limit | NO |
-| 5 | `bash` tool: process-group timeout, combined output, middle truncation, full output spilled to a file | NO |
-| 6 | REPL and web render `tool_use` and `tool_result` as plain lines | NO |
-| 7 | Eval records tool call and turn counts; run the coding suite with and without `TOOLS=bash` on a frontier model and record results | NO |
+| 2 | Block-based `api.Message` in Go and `web/shared/api.ts`; conversion to and from SDK params; server validation | YES |
+| 3 | Tool registry, tool config (`TOOLS`, `WORKSPACE`, `MAX_TURNS`, `BASH_TIMEOUT`, `TOOL_OUTPUT_MAX`), new error codes | YES |
+| 4 | Tool loop replacing `complete` in both strategies, with summed usage and the turn limit | YES |
+| 5 | `bash` tool: process-group timeout, combined output, middle truncation, full output spilled to a file | YES |
+| 6 | REPL and web render `tool_use` and `tool_result` as plain lines | YES |
+| 7 | Eval records tool call and turn counts; run the coding suite with and without `TOOLS=bash` on the local open-source model and record results | YES |
+
+## Results
+
+One run each at `56db839`, `llama3.2:3b`, `STRATEGY=single`, 15 cases. Tools run: `MAX_TURNS=10`, `BASH_TIMEOUT=60`, `TOOL_OUTPUT_MAX=20000`.
+
+| Tools  | Total | Knowledge | Logic | Coding | Turns | Tool calls | Prompt tokens | Output tokens |
+| ------ | ----- | --------- | ----- | ------ | ----- | ---------- | ------------- | ------------- |
+| none   | 9/15  | 3/5       | 5/5   | 1/5    | 15    | 0          | ~2.3k         | ~3.9k         |
+| `bash` | 4/15  | 2/5       | 1/5   | 1/5    | 22    | 7          | ~7.4k         | ~2.1k         |
+
+- `bash` hurts the 3B model: 9/15 to 4/15, mostly in logic. Coding is unchanged because the model never called the tool on coding cases.
+- The tool calls are not useful: the model `echo`s its own reasoning, calls commands that do not exist (`gdpbycountry`), and answers right after the first result. Output tokens drop because replies get shorter, and `no_answer` rises.
+- 3 of 7 calls failed with `is_error` because the model sent `timeout_s` as a JSON string (`"60"`). The loop returned the error as designed, but the model gave up instead of retrying.
+- The loop, turn limit, and records worked end to end. Plan 007 showed ±1 case of run-to-run noise, which is far below this gap.
+- Follow-up: try a larger open-source tool-calling model before drawing conclusions about the harness. Consider accepting numeric strings for `timeout_s`.

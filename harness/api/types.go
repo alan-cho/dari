@@ -1,6 +1,10 @@
 package api
 
-import herrors "dari/harness/errors"
+import (
+	"encoding/json"
+
+	herrors "dari/harness/errors"
+)
 
 type Role string
 
@@ -9,9 +13,28 @@ const (
 	Assistant Role = "assistant"
 )
 
+type BlockType string
+
+const (
+	Text       BlockType = "text"
+	ToolUse    BlockType = "tool_use"
+	ToolResult BlockType = "tool_result"
+)
+
+type Block struct {
+	Type      BlockType       `json:"type"`
+	Text      string          `json:"text,omitempty"`
+	ID        string          `json:"id,omitempty"`
+	Name      string          `json:"name,omitempty"`
+	Input     json.RawMessage `json:"input,omitempty"`
+	ToolUseID string          `json:"tool_use_id,omitempty"`
+	Content   string          `json:"content,omitempty"`
+	IsError   bool            `json:"is_error,omitempty"`
+}
+
 type Message struct {
-	Role Role   `json:"role"`
-	Text string `json:"text"`
+	Role   Role    `json:"role"`
+	Blocks []Block `json:"blocks"`
 }
 
 type SendRequest struct {

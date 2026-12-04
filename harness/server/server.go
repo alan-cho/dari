@@ -59,11 +59,48 @@ func validate(request api.SendRequest) error {
 		return herrors.New(herrors.BadRequest, errors.New("input is empty"))
 	}
 	for index, message := range request.Messages {
-		if message.Role != api.User && message.Role != api.Assistant {
-			return herrors.New(herrors.BadRequest, fmt.Errorf("message %d has unknown role %q", index, message.Role))
+		if err := validateMessage(message); err != nil {
+			return herrors.New(herrors.BadRequest, fmt.Errorf("message %d: %w", index, err))
 		}
 	}
 	return nil
+}
+
+func validateMessage(message api.Message) error {
+	if message.Role != api.User && message.Role != api.Assistant {
+		return fmt.Errorf("unknown role %q", message.Role)
+	}
+	for index, block := range message.Blocks {
+		if err := validateBlock(message.Role, block); err != nil {
+			return fmt.Errorf("block %d: %w", index, err)
+		}
+	}
+	return nil
+}
+
+func validateBlock(role api.Role, block api.Block) error {
+	switch block.Type {
+	case api.Text:
+		return nil
+	case api.ToolUse:
+		if role != api.Assistant {
+			return errors.New("tool_use is only allowed in assistant messages")
+		}
+		if block.ID == "" || block.Name == "" {
+			return errors.New("tool_use needs an id and a name")
+		}
+		return nil
+	case api.ToolResult:
+		if role != api.User {
+			return errors.New("tool_result is only allowed in user messages")
+		}
+		if block.ToolUseID == "" {
+			return errors.New("tool_result needs a tool_use_id")
+		}
+		return nil
+	default:
+		return fmt.Errorf("unknown block type %q", block.Type)
+	}
 }
 
 func errorResponse(err error) (int, api.ErrorResponse) {

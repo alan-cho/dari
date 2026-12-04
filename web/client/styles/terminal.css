@@ -36,6 +36,7 @@ pre {
 }
 
 .banner,
+.tool,
 .usage {
   color: var(--muted);
 }

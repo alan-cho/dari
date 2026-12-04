@@ -1,7 +1,8 @@
 import type { Message, SendRequest, SendResponse } from "../../shared/api.ts";
+import { toolLines } from "./tools.ts";
 import { formatUsage, messageInput, total } from "./usage.ts";
 
-export type LineKind = "input" | "reply" | "usage" | "error";
+export type LineKind = "input" | "tool" | "reply" | "usage" | "error";
 
 export type Line = {
   kind: LineKind;
@@ -39,6 +40,7 @@ export function replied(session: Session, response: SendResponse): Transition {
   return {
     session: { transcript: response.messages, previousTotal: total(response.usage) },
     lines: [
+      ...toolLines(response.messages.slice(session.transcript.length)).map((text): Line => ({ kind: "tool", text })),
       { kind: "reply", text: response.reply },
       { kind: "usage", text: usage },
     ],
