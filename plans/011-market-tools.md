@@ -143,7 +143,7 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 | # | Task | Completed |
 | - | ---- | --------- |
 | 1 | Add `plans/011-market-tools.md` | YES |
-| 2 | Shared lenient number type, applied to `bash` `timeout_s`; `bash` env denylist and the `WORKSPACE` check, with tests showing a parent `ALPACA_*` variable is not visible and a repo `WORKSPACE` is refused; run the existing evals | NO |
+| 2 | Shared lenient number type, applied to `bash` `timeout_s`; `bash` env denylist and the `WORKSPACE` check, with tests showing a parent `ALPACA_*` variable is not visible and a repo `WORKSPACE` is refused; run the existing evals | YES |
 | 3 | `harness/market`: `Broker` interface, domain types, `fixture` adapter, and `market.Load` (fixture only), with tests | NO |
 | 4 | Read tools (`bars`, `quote`, `account`), symbol and date parsing, `data/` dir, `BrokerSetup` code, with fixture tests | NO |
 | 5 | Order tools (`place_order`, `cancel_order`), notional limit, `ORDER_LOG`, order tools removed from the planning pass, with fixture tests | NO |
@@ -151,3 +151,18 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 | 7 | `alpaca` adapter (paper URLs, SIP adjusted bars, IEX quote, paging, timeout), enabled in `market.Load`, with `httptest` tests | NO |
 | 8 | `.env.example` and README: Alpaca paper setup, new variables, plain rendering of market tools | NO |
 | 9 | `market` suite: fixture data, numeric grader, action grading from the log slice, fixture reset, `SUITES`, and `run:eval:market`; run with market tools and with `bash` only on the local model and record the results | NO |
+
+## Results
+
+### Task 2: lenient `timeout_s` and `bash` env scrubbing
+
+One run at `d018aae` plus the task 2 changes, `llama3.2:3b`, `STRATEGY=single`, `TOOLS=bash`, `MAX_TURNS=10`, `BASH_TIMEOUT=60`, `TOOL_OUTPUT_MAX=20000`. Compared with plan 008's `bash` run.
+
+| Run | Total | Knowledge | Logic | Coding | Tool calls | `is_error` results |
+| --- | ----- | --------- | ----- | ------ | ---------- | ------------------ |
+| Plan 008 (`56db839`) | 4/15 | 2/5 | 1/5 | 1/5 | 7 | 3 of them from `timeout_s: "60"` |
+| Task 2 (`20261204-190033-d018aae`) | 5/15 | 4/5 | 1/5 | 0/5 | 9 | 0 from `timeout_s`; 2 calls sent `"60"` and ran |
+
+- The two calls that sent `timeout_s` as `"60"` now run instead of failing.
+- The remaining errors come from the model's own commands (shell syntax errors and files that do not exist).
+- The ±1 case gap is within plan 007's run-to-run noise.
