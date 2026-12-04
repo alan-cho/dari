@@ -8,7 +8,7 @@
 
 Copy `.env.example` to `.env` and set its values.
 
-Run `make hooks` once per clone. New git worktrees, including ones Orca creates, then get a copy of `.env` automatically.
+Run `make hooks` once per clone. New git worktrees then get a copy of `.env` automatically. Orca skips git hooks, so `orca.yaml` copies `.env` into worktrees Orca creates, once you approve its setup script in Orca.
 
 ## Run
 

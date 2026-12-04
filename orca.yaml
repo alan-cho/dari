@@ -1,0 +1,7 @@
+scripts:
+  setup: |
+    cd "${ORCA_WORKTREE_PATH:-.}"
+    main_checkout="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+    if [ ! -e .env ] && [ -f "$main_checkout/.env" ]; then
+      cp "$main_checkout/.env" .env && echo "copied .env into $(pwd)"
+    fi
