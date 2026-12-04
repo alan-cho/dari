@@ -70,7 +70,7 @@ func TestParseRange(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			start, end, err := parseRange(c.start, c.end, now)
+			start, end, err := parseRange(c.start, c.end, now, oneYearBefore)
 			if c.valid != (err == nil) || !start.Equal(c.want[0]) || !end.Equal(c.want[1]) {
 				t.Fatalf("got %v to %v, err = %v", start, end, err)
 			}

@@ -45,6 +45,7 @@ type cancelOrderInput struct {
 
 type OrderLogEntry struct {
 	OrderTags
+	Broker           string          `json:"broker,omitempty"`
 	MaxOrderNotional float64         `json:"max_order_notional"`
 	Time             time.Time       `json:"time"`
 	ToolUseID        string          `json:"tool_use_id"`
@@ -222,7 +223,7 @@ func runCancelOrder(ctx context.Context, settings Settings, call Call) Result {
 }
 
 func newLogEntry(settings MarketSettings, call Call, tool string) OrderLogEntry {
-	return OrderLogEntry{OrderTags: settings.Tags, MaxOrderNotional: settings.MaxOrderNotional, ToolUseID: call.ID, Tool: tool, Input: call.Input}
+	return OrderLogEntry{OrderTags: settings.Tags, Broker: market.Name(settings.Broker), MaxOrderNotional: settings.MaxOrderNotional, ToolUseID: call.ID, Tool: tool, Input: call.Input}
 }
 
 func finishOrderCall(logPath string, entry OrderLogEntry, order market.Order, outcome OrderOutcome, err error) Result {

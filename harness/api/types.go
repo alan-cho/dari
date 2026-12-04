@@ -2,8 +2,10 @@ package api
 
 import (
 	"encoding/json"
+	"time"
 
 	herrors "dari/harness/errors"
+	"dari/harness/market"
 )
 
 type Role string
@@ -83,4 +85,13 @@ type ErrorResponse struct {
 	Code        herrors.Code `json:"code"`
 	Description string       `json:"description"`
 	Detail      string       `json:"detail,omitempty"`
+}
+
+type BarsResponse struct {
+	Symbol    string           `json:"symbol"`
+	Timeframe market.Timeframe `json:"timeframe"`
+	Start     time.Time        `json:"start"`
+	End       time.Time        `json:"end"`
+	Bars      []market.Bar     `json:"bars"`
+	Truncated bool             `json:"truncated"`
 }

@@ -257,3 +257,47 @@ func TestParseBarsFileName(t *testing.T) {
 		})
 	}
 }
+
+func TestOrderHistory(t *testing.T) {
+	data := testData(true)
+	book, _, _ := submit(data, openingLedger(data), order(Buy, 1, Market, 0, "filled"))
+	book, _, _ = submit(data, book, order(Buy, 1, Limit, 50, "queued"))
+	cases := []struct {
+		name      string
+		request   OrdersRequest
+		ids       []string
+		truncated bool
+	}{
+		{"lists the newest order first", OrdersRequest{}, []string{"queued", "filled"}, false},
+		{"filters by symbol", OrdersRequest{Symbol: "MSFT"}, nil, false},
+		{"drops orders submitted before since", OrdersRequest{Since: day3}, nil, false},
+		{"keeps orders submitted at since", OrdersRequest{Since: day2}, []string{"queued", "filled"}, false},
+		{"stops at the limit and reports truncation", OrdersRequest{Limit: 1}, []string{"queued"}, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			history := selectOrders(book.orders, c.request)
+			var ids []string
+			for _, record := range history.Records {
+				ids = append(ids, record.ClientOrderID)
+			}
+			if strings.Join(ids, ",") != strings.Join(c.ids, ",") || history.Truncated != c.truncated {
+				t.Fatalf("ids = %v, truncated = %v", ids, history.Truncated)
+			}
+		})
+	}
+}
+
+func TestOrderHistoryStampsTheFixtureClock(t *testing.T) {
+	data := testData(true)
+	book, _, _ := submit(data, openingLedger(data), order(Buy, 1, Market, 0, "filled"))
+	book, _, _ = submit(data, book, order(Buy, 1, Limit, 50, "queued"))
+	history := selectOrders(book.orders, OrdersRequest{})
+	queued, filled := history.Records[0], history.Records[1]
+	if filled.FilledAt == nil || !filled.FilledAt.Equal(day2) || !filled.SubmittedAt.Equal(day2) {
+		t.Fatalf("filled = %+v", filled)
+	}
+	if queued.FilledAt != nil || !queued.SubmittedAt.Equal(day2) {
+		t.Fatalf("queued = %+v", queued)
+	}
+}

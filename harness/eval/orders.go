@@ -1,8 +1,6 @@
 package eval
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -78,20 +76,5 @@ func ReadOrdersSince(path string, offset int64) ([]tools.OrderLogEntry, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parseOrderLog(contents)
-}
-
-func parseOrderLog(contents []byte) ([]tools.OrderLogEntry, error) {
-	var entries []tools.OrderLogEntry
-	for _, line := range bytes.Split(contents, []byte("\n")) {
-		if len(bytes.TrimSpace(line)) == 0 {
-			continue
-		}
-		var entry tools.OrderLogEntry
-		if err := json.Unmarshal(line, &entry); err != nil {
-			return nil, err
-		}
-		entries = append(entries, entry)
-	}
-	return entries, nil
+	return tools.ParseOrderLog(contents)
 }

@@ -202,3 +202,42 @@ func TestAlpacaErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestAlpacaOrders(t *testing.T) {
+	alpaca, calls := alpacaServer(t, map[string]func(*http.Request) (int, string){
+		"GET /v2/orders": fixed(200, `[
+			{"id":"o2","client_order_id":"toolu_2","symbol":"AAPL","side":"sell","qty":"1","type":"limit","limit_price":"200","time_in_force":"gtc","status":"accepted","filled_qty":"0","filled_avg_price":null,"submitted_at":"2026-06-02T14:00:00.123456Z","filled_at":null},
+			{"id":"o1","client_order_id":"toolu_1","symbol":"AAPL","side":"buy","qty":"2","type":"market","time_in_force":"day","status":"filled","filled_qty":"2","filled_avg_price":"101.5","submitted_at":"2026-06-01T23:00:00Z","filled_at":"2026-06-02T13:30:01.5Z"}
+		]`),
+	})
+	since := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
+	history, err := alpaca.Orders(t.Context(), OrdersRequest{Symbol: "AAPL", Since: since, Limit: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := (*calls)[0].query
+	for _, want := range []string{"status=all", "direction=desc", "limit=2", "symbols=AAPL", "after=2026-05-01T00%3A00%3A00Z"} {
+		if !strings.Contains(query, want) {
+			t.Fatalf("query %q has no %q", query, want)
+		}
+	}
+	open, filled := history.Records[0], history.Records[1]
+	if open.FilledAt != nil || open.SubmittedAt.IsZero() {
+		t.Fatalf("open = %+v", open)
+	}
+	if filled.FilledAt == nil || !filled.FilledAt.Equal(time.Date(2026, 6, 2, 13, 30, 1, 500000000, time.UTC)) || filled.FilledAvgPrice != 101.5 {
+		t.Fatalf("filled = %+v", filled)
+	}
+	if !history.Truncated {
+		t.Fatal("a full page must report truncation")
+	}
+}
+
+func TestAlpacaOrdersRejectsABadTime(t *testing.T) {
+	alpaca, _ := alpacaServer(t, map[string]func(*http.Request) (int, string){
+		"GET /v2/orders": fixed(200, `[{"id":"o1","symbol":"AAPL","side":"buy","qty":"1","type":"market","status":"filled","filled_qty":"1","submitted_at":"yesterday"}]`),
+	})
+	if _, err := alpaca.Orders(t.Context(), OrdersRequest{}); err == nil {
+		t.Fatal("expected an error for an unparseable submitted_at")
+	}
+}

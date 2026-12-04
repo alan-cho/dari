@@ -16,8 +16,11 @@ import (
 	herrors "dari/harness/errors"
 )
 
-func NewHandler(client agent.Client) http.Handler {
+func NewHandler(client agent.Client, reads Reads) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET "+api.MarketBarsPath, readHandler(func(r *http.Request) (any, error) { return chartBars(r.Context(), reads, r.URL.Query()) }))
+	mux.HandleFunc("GET "+api.AccountPath, readHandler(func(r *http.Request) (any, error) { return account(r.Context(), reads) }))
+	mux.HandleFunc("GET "+api.OrdersPath, readHandler(func(r *http.Request) (any, error) { return orders(r.Context(), reads, r.URL.Query()) }))
 	mux.HandleFunc("POST "+api.MessagesPath, sendHandler(client))
 	mux.HandleFunc("POST "+api.FixtureResetPath, resetHandler(client))
 	mux.HandleFunc("GET "+api.SettingsPath, func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, client.Info()) })
