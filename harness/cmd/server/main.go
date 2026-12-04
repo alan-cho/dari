@@ -1,18 +1,34 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"log"
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 
 	"dari/harness/agent"
 	"dari/harness/config"
+	"dari/harness/market"
 	"dari/harness/server"
+	"dari/harness/tools"
+	"dari/harness/version"
 )
 
-const serverURLEnv = "SERVER_URL"
+const (
+	serverURLEnv    = "SERVER_URL"
+	alpacaKeyIDEnv  = "ALPACA_API_KEY_ID"
+	alpacaSecretEnv = "ALPACA_API_SECRET_KEY"
+	dariDir         = ".dari"
+)
+
+type flags struct {
+	modelWorkspace string
+	orderLog       string
+	fixture        string
+}
 
 func main() {
 	if err := run(); err != nil {
@@ -22,11 +38,18 @@ func main() {
 }
 
 func run() error {
-	client, err := agent.CreateClient()
+	parsed, err := parseFlags(os.Args[1:])
 	if err != nil {
 		return err
 	}
+	if err := config.RejectMoved(); err != nil {
+		return err
+	}
 	serverURL, err := config.RequireURL(serverURLEnv)
+	if err != nil {
+		return err
+	}
+	startup, err := openStartup(parsed)
 	if err != nil {
 		return err
 	}
@@ -34,6 +57,43 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	log.Printf("listening on %s", listener.Addr())
-	return http.Serve(listener, server.NewHandler(client))
+	log.Printf("listening on %s, broker %s, model workspace %s, order log %s", listener.Addr(), market.Name(startup.Broker), startup.Workspace, startup.OrderLog)
+	return http.Serve(listener, server.NewHandler(agent.NewClient(startup)))
+}
+
+func parseFlags(args []string) (flags, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return flags{}, err
+	}
+	set := flag.NewFlagSet("server", flag.ContinueOnError)
+	var parsed flags
+	set.StringVar(&parsed.modelWorkspace, "model-workspace", filepath.Join(home, dariDir, "model-workspace"), "folder the model works in")
+	set.StringVar(&parsed.orderLog, "order-log", filepath.Join(home, dariDir, "orders.jsonl"), "file every order is appended to")
+	set.StringVar(&parsed.fixture, "fixture", "", "use the fixture broker in this folder instead of Alpaca")
+	return parsed, set.Parse(args)
+}
+
+func openStartup(parsed flags) (tools.Startup, error) {
+	harness, err := version.Read()
+	if err != nil {
+		return tools.Startup{}, err
+	}
+	serverDir, err := os.Getwd()
+	if err != nil {
+		return tools.Startup{}, err
+	}
+	workspace, err := tools.PrepareWorkspace(parsed.modelWorkspace, serverDir)
+	if err != nil {
+		return tools.Startup{}, err
+	}
+	orderLog, err := tools.PrepareOrderLog(parsed.orderLog, workspace)
+	if err != nil {
+		return tools.Startup{}, err
+	}
+	broker, err := market.Open(parsed.fixture, os.Getenv(alpacaKeyIDEnv), os.Getenv(alpacaSecretEnv))
+	if err != nil {
+		return tools.Startup{}, err
+	}
+	return tools.Startup{Workspace: workspace, Broker: broker, OrderLog: orderLog, Harness: harness}, nil
 }

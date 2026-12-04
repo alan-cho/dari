@@ -2,28 +2,20 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"time"
 
-	"dari/harness/agent"
+	"dari/harness/api"
 	"dari/harness/config"
 	"dari/harness/eval"
-	"dari/harness/market"
-	"dari/harness/tools"
 	"dari/harness/version"
 )
 
 const (
 	serverURLEnv = "SERVER_URL"
-	modelEnv     = "MODEL"
-	maxTokensEnv = "MAX_TOKENS"
-	strategyEnv  = "STRATEGY"
-	suitesEnv    = "SUITES"
-	brokerEnv    = "BROKER"
-	orderLogEnv  = "ORDER_LOG"
 	suitesDir    = "evals/suites"
 	runsDir      = "evals/runs"
 )
@@ -38,6 +30,13 @@ func main() {
 }
 
 func run(ctx context.Context) error {
+	parsed, err := parseArgs(os.Args[1:])
+	if err != nil {
+		return err
+	}
+	if err := config.RejectMoved(); err != nil {
+		return err
+	}
 	harness, err := version.Read()
 	if err != nil {
 		return err
@@ -46,37 +45,21 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	model, err := config.Require(modelEnv)
+	info, err := api.GetSettings(ctx, serverURL.String())
 	if err != nil {
 		return err
 	}
-	maxTokens, err := config.RequirePositiveInt(maxTokensEnv)
+	merged, err := preflight(info, parsed)
 	if err != nil {
 		return err
 	}
-	strategy, err := config.RequireOneOf(strategyEnv, agent.StrategyNames())
+	cases, err := eval.Load(suitesDir, parsed.suites)
 	if err != nil {
 		return err
 	}
-	toolConfig, err := tools.Load()
-	if err != nil {
-		return err
-	}
-	suites, err := selectSuites()
-	if err != nil {
-		return err
-	}
-	env, broker, err := marketEnvironment(suites, tools.UsesBroker(toolConfig.Enabled))
-	if err != nil {
-		return err
-	}
-	env.BaseURL, env.TestdataDir = serverURL.String(), testdataDir
-	cases, err := eval.Load(suitesDir, suites)
-	if err != nil {
-		return err
-	}
+	env := environment(parsed, merged, serverURL.String())
 
-	record := eval.Run{StartedAt: time.Now(), Harness: harness, Model: model, MaxTokens: maxTokens, Strategy: strategy, Tools: toolConfig.Enabled, Suites: suites, Broker: broker, MaxTurns: toolConfig.MaxTurns}
+	record := eval.Run{StartedAt: time.Now(), Harness: harness, Settings: merged.API(), Suites: parsed.suites, Broker: info.Broker}
 	for _, c := range cases {
 		result := eval.Evaluate(ctx, env, c)
 		fmt.Println(eval.FormatResult(result))
@@ -94,32 +77,4 @@ func run(ctx context.Context) error {
 	return nil
 }
 
-func selectSuites() ([]eval.Suite, error) {
-	names, err := config.OptionalList(suitesEnv, eval.SuiteNames())
-	if err != nil {
-		return nil, err
-	}
-	if len(names) == 0 {
-		return eval.DefaultSuites, nil
-	}
-	suites := make([]eval.Suite, len(names))
-	for index, name := range names {
-		suites[index] = eval.Suite(name)
-	}
-	return suites, nil
-}
-
-func marketEnvironment(suites []eval.Suite, usesBroker bool) (eval.Environment, string, error) {
-	if !slices.Contains(suites, eval.Market) {
-		return eval.Environment{}, "", nil
-	}
-	broker, err := config.RequireOneOf(brokerEnv, []string{market.FixtureBroker})
-	if err != nil {
-		return eval.Environment{}, "", err
-	}
-	orderLog, err := config.Require(orderLogEnv)
-	if err != nil {
-		return eval.Environment{}, "", err
-	}
-	return eval.Environment{OrderLog: orderLog, ResetFixture: usesBroker}, broker, nil
-}
+var errMarketNeedsFixture = errors.New("the market suite only runs against the fixture broker; start the server with -fixture (make run:eval:market does)")

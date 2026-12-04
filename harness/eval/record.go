@@ -19,13 +19,9 @@ const (
 type Run struct {
 	StartedAt time.Time       `json:"startedAt"`
 	Harness   version.Harness `json:"harness"`
-	Model     string          `json:"model"`
-	MaxTokens int64           `json:"maxTokens"`
-	Strategy  string          `json:"strategy"`
-	Tools     []string        `json:"tools"`
+	Settings  api.Settings    `json:"settings"`
 	Suites    []Suite         `json:"suites"`
 	Broker    string          `json:"broker,omitempty"`
-	MaxTurns  int             `json:"maxTurns"`
 	Results   []Result        `json:"results"`
 	Summary   map[Suite]Tally `json:"summary"`
 }

@@ -151,6 +151,9 @@ The Makefile keeps `DEFAULT_MODEL` for `make model`. An `agent` test reads the `
 - 2026-12-04 - `WORKSPACE` is renamed to the model workspace (`-model-workspace`, `~/.dari/model-workspace`): it names whose folder it is. Requested by the user.
 - 2026-12-04 - `maxOrderNotional` is a runtime setting with default 1000 and a ceiling of 100000 in `agent.SettingLimits`. Requested by the user; this supersedes keeping it in `.env`.
 - 2026-12-04 - The order log stays one master file, and every entry carries `model`, `strategy`, `max_order_notional`, and the harness commit: orders can be attributed to a model iteration by filtering, without a file per version.
+- 2026-12-04 - Tasks 2 and 3 land in one commit: the settings merge and the startup split change `agent.Client` together, so either half alone does not build.
+- 2026-12-04 - Error responses gain a `detail` with the cause for client-fixable codes (`BAD_REQUEST`, `TOOL_UNAVAILABLE`, `NO_FIXTURE`): without it, `/set maxTurns 1000` shows only "request body is malformed". Server failures keep hiding their cause.
+- 2026-12-04 - `MergeSettings` checks tools against the server's available list, and `GET /settings` returns that list: `cmd/eval` reuses the same check in its preflight.
 - 2026-12-04 - A removed or moved variable still set in the environment fails startup: old `.env` files fail loudly instead of being ignored.
 
 ## Risks
@@ -179,8 +182,8 @@ The Makefile keeps `DEFAULT_MODEL` for `make model`. An `agent` test reads the `
 | # | Task | Completed |
 | - | ---- | --------- |
 | 1 | Add `plans/013-runtime-settings.md` | YES |
-| 2 | `api.Settings` in Go and TS, `DefaultSettings`, `SettingLimits`, tool availability, `MergeSettings`, `TOOL_UNAVAILABLE` code and status, `GET /settings` with `broker`, settings in the request and the echo, `agent.Send` takes settings. Tests: merge (omitted vs empty vs zero), ceilings, unknown key, unavailable tool | NO |
-| 3 | Startup moves to flags: `-model-workspace`, `-order-log`, `-fixture`; Alpaca as the only live broker; removed-variable check; harness version at startup and `make server` on the binary; order log tagging. Rewire `cmd/eval` to flags, preflight with the fixture check, recorded settings, and fixture reset from `-tools`. Makefile `EVAL_FLAGS`, `MARKET_TOOLS`, `DEFAULT_MODEL` and its drift test; four-variable `.env.example`; README. Tests: removed-variable check, eval flag parsing, tagged log entries | NO |
+| 2 | `api.Settings` in Go and TS, `DefaultSettings`, `SettingLimits`, tool availability, `MergeSettings`, `TOOL_UNAVAILABLE` code and status, `GET /settings` with `broker`, settings in the request and the echo, `agent.Send` takes settings. Tests: merge (omitted vs empty vs zero), ceilings, unknown key, unavailable tool | YES |
+| 3 | Startup moves to flags: `-model-workspace`, `-order-log`, `-fixture`; Alpaca as the only live broker; removed-variable check; harness version at startup and `make server` on the binary; order log tagging. Rewire `cmd/eval` to flags, preflight with the fixture check, recorded settings, and fixture reset from `-tools`. Makefile `EVAL_FLAGS`, `MARKET_TOOLS`, `DEFAULT_MODEL` and its drift test; four-variable `.env.example`; README. Tests: removed-variable check, eval flag parsing, tagged log entries | YES |
 | 4 | REPL `/settings`, `/set`, `/reset`. Tests: command parsing by default type, `none`, reset, unknown command | NO |
 | 5 | Web proxy route for `/settings`, web `/settings`, `/set`, `/reset`. Typecheck, and run `make run:web` by hand | NO |
 | 6 | Rerun the default suites with no tools and compare them with `evals/runs/20261204-182344-56db839.json`. Rerun `run:eval:market` with `EVAL_FLAGS='-max-turns 10 -bash-timeout 60'` and compare with plan 011's market run. Record both under `Results`; a gap within plan 007's ±1 case noise counts as unchanged | NO |

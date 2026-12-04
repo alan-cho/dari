@@ -7,7 +7,7 @@ type resettable interface {
 }
 
 func ResetFixture(client Client) error {
-	broker, ok := client.tools.Settings.Market.Broker.(resettable)
+	broker, ok := client.startup.Broker.(resettable)
 	if !ok {
 		return herrors.New(herrors.NoFixture, nil)
 	}

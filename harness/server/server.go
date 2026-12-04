@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 
 	"dari/harness/agent"
@@ -19,6 +20,7 @@ func NewHandler(client agent.Client) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+api.MessagesPath, sendHandler(client))
 	mux.HandleFunc("POST "+api.FixtureResetPath, resetHandler(client))
+	mux.HandleFunc("GET "+api.SettingsPath, func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, client.Info()) })
 	return mux
 }
 
@@ -51,16 +53,22 @@ func send(ctx context.Context, client agent.Client, body io.Reader) (api.SendRes
 	if err != nil {
 		return api.SendResponse{}, err
 	}
-	messages, reply, usage, err := agent.Send(ctx, client, request.Messages, request.Input)
+	settings, err := client.Merge(request.Settings)
 	if err != nil {
 		return api.SendResponse{}, err
 	}
-	return api.SendResponse{Messages: messages, Reply: reply, Usage: usage}, nil
+	messages, reply, usage, err := agent.Send(ctx, client, settings, request.Messages, request.Input)
+	if err != nil {
+		return api.SendResponse{}, err
+	}
+	return api.SendResponse{Messages: messages, Reply: reply, Usage: usage, Settings: settings.API()}, nil
 }
 
 func decode(body io.Reader) (api.SendRequest, error) {
 	var request api.SendRequest
-	if err := json.NewDecoder(body).Decode(&request); err != nil {
+	decoder := json.NewDecoder(body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&request); err != nil {
 		return api.SendRequest{}, herrors.New(herrors.BadRequest, err)
 	}
 	return request, validate(request)
@@ -120,7 +128,14 @@ func errorResponse(err error) (int, api.ErrorResponse) {
 	if !errors.As(err, &harnessErr) {
 		harnessErr = herrors.New(herrors.Internal, err).(*herrors.Error)
 	}
-	return statusFor(harnessErr.Code), api.ErrorResponse{Code: harnessErr.Code, Description: harnessErr.Description()}
+	return statusFor(harnessErr.Code), api.ErrorResponse{Code: harnessErr.Code, Description: harnessErr.Description(), Detail: detailFor(harnessErr)}
+}
+
+func detailFor(harnessErr *herrors.Error) string {
+	if harnessErr.Cause == nil || !slices.Contains(clientFixable, harnessErr.Code) {
+		return ""
+	}
+	return harnessErr.Cause.Error()
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

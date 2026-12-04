@@ -19,7 +19,7 @@ const (
 	answerPrompt = "Using your reasoning above, now give your final answer. Follow any format the original request asked for."
 )
 
-type strategyFunc func(ctx context.Context, client Client, request []api.Message) ([]api.Message, api.Usage, error)
+type strategyFunc func(ctx context.Context, current session, request []api.Message) ([]api.Message, api.Usage, error)
 
 var strategies = map[Strategy]strategyFunc{
 	Single:         single,
@@ -30,25 +30,25 @@ func StrategyNames() []string {
 	return []string{string(Single), string(PlanThenAnswer)}
 }
 
-func single(ctx context.Context, client Client, request []api.Message) ([]api.Message, api.Usage, error) {
-	return loop(ctx, client, "", request)
+func single(ctx context.Context, current session, request []api.Message) ([]api.Message, api.Usage, error) {
+	return loop(ctx, current, "", request)
 }
 
-func planThenAnswer(ctx context.Context, client Client, request []api.Message) ([]api.Message, api.Usage, error) {
-	withPlan, planUsage, err := loop(ctx, withoutOrderTools(client), planSystem, request)
+func planThenAnswer(ctx context.Context, current session, request []api.Message) ([]api.Message, api.Usage, error) {
+	withPlan, planUsage, err := loop(ctx, withoutOrderTools(current), planSystem, request)
 	if err != nil {
 		return nil, api.Usage{}, err
 	}
-	answered, answerUsage, err := loop(ctx, client, "", append(withPlan, userMessage(answerPrompt)))
+	answered, answerUsage, err := loop(ctx, current, "", append(withPlan, userMessage(answerPrompt)))
 	if err != nil {
 		return nil, api.Usage{}, err
 	}
 	return answered, addUsage(planUsage, answerUsage), nil
 }
 
-func withoutOrderTools(client Client) Client {
-	client.tools.Enabled = tools.WithoutOrderTools(client.tools.Enabled)
-	return client
+func withoutOrderTools(current session) session {
+	current.tools.Enabled = tools.WithoutOrderTools(current.tools.Enabled)
+	return current
 }
 
 func userMessage(text string) api.Message {

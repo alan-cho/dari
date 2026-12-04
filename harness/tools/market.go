@@ -11,21 +11,17 @@ import (
 	"strings"
 	"time"
 
-	"dari/harness/config"
-	herrors "dari/harness/errors"
 	"dari/harness/market"
+	"dari/harness/version"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
 )
 
 const (
-	barsName       = "bars"
-	quoteName      = "quote"
-	accountName    = "account"
-	maxBarRowsEnv  = "MAX_BAR_ROWS"
-	maxNotionalEnv = "MAX_ORDER_NOTIONAL"
-	orderLogEnv    = "ORDER_LOG"
-	fileDateFmt    = "20060102"
+	barsName    = "bars"
+	quoteName   = "quote"
+	accountName = "account"
+	fileDateFmt = "20060102"
 )
 
 var DataDir = "data"
@@ -35,6 +31,13 @@ type MarketSettings struct {
 	MaxBarRows       int
 	MaxOrderNotional float64
 	OrderLog         string
+	Tags             OrderTags
+}
+
+type OrderTags struct {
+	Model    string          `json:"model"`
+	Strategy string          `json:"strategy"`
+	Harness  version.Harness `json:"harness"`
 }
 
 func marketTools() []string {
@@ -48,44 +51,6 @@ func UsesBroker(enabled []string) bool {
 		}
 	}
 	return false
-}
-
-func LoadMarket(workspace string) (MarketSettings, error) {
-	maxBarRows, err := config.RequirePositiveInt(maxBarRowsEnv)
-	if err != nil {
-		return MarketSettings{}, err
-	}
-	maxNotional, err := config.RequirePositiveInt(maxNotionalEnv)
-	if err != nil {
-		return MarketSettings{}, err
-	}
-	orderLog, err := prepareOrderLog(workspace)
-	if err != nil {
-		return MarketSettings{}, err
-	}
-	broker, err := market.Load()
-	if err != nil {
-		return MarketSettings{}, err
-	}
-	return MarketSettings{Broker: broker, MaxBarRows: int(maxBarRows), MaxOrderNotional: float64(maxNotional), OrderLog: orderLog}, nil
-}
-
-func prepareOrderLog(workspace string) (string, error) {
-	path, err := config.Require(orderLogEnv)
-	if err != nil {
-		return "", err
-	}
-	absolute, err := filepath.Abs(path)
-	if err != nil {
-		return "", herrors.New(herrors.ToolSetup, err)
-	}
-	if containsPath(workspace, absolute) {
-		return "", herrors.New(herrors.ToolSetup, fmt.Errorf("%s=%s is inside the workspace %s, where bash could edit it", orderLogEnv, absolute, workspace))
-	}
-	if err := os.MkdirAll(filepath.Dir(absolute), 0o755); err != nil {
-		return "", herrors.New(herrors.ToolSetup, err)
-	}
-	return absolute, nil
 }
 
 type barsInput struct {

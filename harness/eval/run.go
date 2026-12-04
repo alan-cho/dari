@@ -23,6 +23,7 @@ type Result struct {
 }
 
 type Environment struct {
+	Settings     api.Settings
 	BaseURL      string
 	TestdataDir  string
 	OrderLog     string
@@ -37,7 +38,7 @@ func Evaluate(ctx context.Context, env Environment, c Case) Result {
 		return result
 	}
 	started := time.Now()
-	response, sendErr := api.Send(ctx, env.BaseURL, api.SendRequest{Input: Prompt(c)})
+	response, sendErr := api.Send(ctx, env.BaseURL, api.SendRequest{Input: Prompt(c), Settings: env.Settings})
 	result.DurationMs = time.Since(started).Milliseconds()
 	if sendErr != nil {
 		result.Error = sendErr.Error()

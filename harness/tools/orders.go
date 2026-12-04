@@ -44,13 +44,15 @@ type cancelOrderInput struct {
 }
 
 type OrderLogEntry struct {
-	Time      time.Time       `json:"time"`
-	ToolUseID string          `json:"tool_use_id"`
-	Tool      string          `json:"tool"`
-	Input     json.RawMessage `json:"input"`
-	Outcome   OrderOutcome    `json:"outcome"`
-	Order     *market.Order   `json:"order,omitempty"`
-	Error     string          `json:"error,omitempty"`
+	OrderTags
+	MaxOrderNotional float64         `json:"max_order_notional"`
+	Time             time.Time       `json:"time"`
+	ToolUseID        string          `json:"tool_use_id"`
+	Tool             string          `json:"tool"`
+	Input            json.RawMessage `json:"input"`
+	Outcome          OrderOutcome    `json:"outcome"`
+	Order            *market.Order   `json:"order,omitempty"`
+	Error            string          `json:"error,omitempty"`
 }
 
 func OrderTools() []string {
@@ -94,7 +96,7 @@ func cancelOrderDefinition(Settings) anthropic.ToolParam {
 }
 
 func runPlaceOrder(ctx context.Context, settings Settings, call Call) Result {
-	entry := OrderLogEntry{ToolUseID: call.ID, Tool: placeOrderName, Input: call.Input}
+	entry := newLogEntry(settings.Market, call, placeOrderName)
 	order, outcome, err := placeOrder(ctx, settings.Market, call)
 	return finishOrderCall(settings.Market.OrderLog, entry, order, outcome, err)
 }
@@ -207,7 +209,7 @@ func checkNotional(qty int64, reference float64, maxNotional float64) error {
 }
 
 func runCancelOrder(ctx context.Context, settings Settings, call Call) Result {
-	entry := OrderLogEntry{ToolUseID: call.ID, Tool: cancelOrderName, Input: call.Input}
+	entry := newLogEntry(settings.Market, call, cancelOrderName)
 	var parsed cancelOrderInput
 	if err := json.Unmarshal(call.Input, &parsed); err != nil || strings.TrimSpace(parsed.OrderID) == "" {
 		return finishOrderCall(settings.Market.OrderLog, entry, market.Order{}, CancelFailed, errors.New("order_id is required"))
@@ -217,6 +219,10 @@ func runCancelOrder(ctx context.Context, settings Settings, call Call) Result {
 		return finishOrderCall(settings.Market.OrderLog, entry, market.Order{}, CancelFailed, err)
 	}
 	return finishOrderCall(settings.Market.OrderLog, entry, order, Cancelled, nil)
+}
+
+func newLogEntry(settings MarketSettings, call Call, tool string) OrderLogEntry {
+	return OrderLogEntry{OrderTags: settings.Tags, MaxOrderNotional: settings.MaxOrderNotional, ToolUseID: call.ID, Tool: tool, Input: call.Input}
 }
 
 func finishOrderCall(logPath string, entry OrderLogEntry, order market.Order, outcome OrderOutcome, err error) Result {

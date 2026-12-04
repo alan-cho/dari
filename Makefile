@@ -1,19 +1,20 @@
 OLLAMA_URL := http://localhost:11434
 OLLAMA_LOG := .ollama.log
 OLLAMA_PID := .ollama.pid
+DEFAULT_MODEL := llama3.2:3b
 SERVER_BIN := .bin/server
 EVAL_BIN := .bin/eval
 LOG_DIR := .logs
 SERVER_LOG := $(LOG_DIR)/.$(shell date +%Y%m%d-%H%M%S).server.log
 SERVER_ENV := ANTHROPIC_BASE_URL=$(OLLAMA_URL) ANTHROPIC_API_KEY=ollama
-START_SERVER = $(SERVER_ENV) $(SERVER_BIN) >$(SERVER_LOG) 2>&1 & \
+START_SERVER = $(SERVER_ENV) $(SERVER_BIN) $(SERVER_FLAGS) >$(SERVER_LOG) 2>&1 & \
 	trap "kill $$! 2>/dev/null" EXIT; \
 	for attempt in $$(seq 20); do curl -s -o /dev/null $(SERVER_URL) && break; sleep 0.25; done; \
 	curl -s -o /dev/null $(SERVER_URL) || { echo "dari server did not start, see $(SERVER_LOG)"; exit 1; };
 -include .env
 export
 
-.PHONY: hooks check run\:cli run\:web run\:eval run\:eval\:market build-server build-eval require-free-ports require-bun server cli model serve stop require-model
+.PHONY: hooks check run\:cli run\:web run\:eval run\:eval\:market build-server build-eval require-free-ports require-bun server cli model serve stop
 
 hooks:
 	@git config core.hooksPath "$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")/.githooks"
@@ -34,7 +35,7 @@ run\:web: model require-bun build-server require-free-ports
 	@$(START_SERVER) cd web && bun install --silent && bun run dev
 
 run\:eval: model build-server build-eval require-free-ports
-	@$(START_SERVER) $(EVAL_BIN)
+	@$(START_SERVER) $(EVAL_BIN) $(EVAL_FLAGS)
 
 MARKET_TOOLS ?= bash,bars,quote,account,place_order,cancel_order
 MARKET_FIXTURE := $(CURDIR)/evals/suites/market/fixture
@@ -42,9 +43,10 @@ MARKET_FIXTURE := $(CURDIR)/evals/suites/market/fixture
 run\:eval\:market:
 	@workspace=$$(mktemp -d); \
 	case ",$(MARKET_TOOLS)," in *,bars,*) ;; *) mkdir -p $$workspace/data && cp $(MARKET_FIXTURE)/bars/*.csv $$workspace/data/ ;; esac; \
-	$(MAKE) --no-print-directory run:eval SUITES=market TOOLS=$(MARKET_TOOLS) BROKER=fixture FIXTURE_DIR=$(MARKET_FIXTURE) \
-		WORKSPACE=$$workspace ORDER_LOG=$(CURDIR)/$(LOG_DIR)/market-eval-$$(date +%Y%m%d-%H%M%S).orders.jsonl \
-		MAX_BAR_ROWS=10000 MAX_ORDER_NOTIONAL=1000; \
+	orders=$(CURDIR)/$(LOG_DIR)/market-eval-$$(date +%Y%m%d-%H%M%S).orders.jsonl; \
+	$(MAKE) --no-print-directory run:eval \
+		SERVER_FLAGS="-fixture $(MARKET_FIXTURE) -model-workspace $$workspace -order-log $$orders" \
+		EVAL_FLAGS="-suites market -tools $(MARKET_TOOLS) -order-log $$orders $(EVAL_FLAGS)"; \
 	status=$$?; rm -rf $$workspace; exit $$status
 
 build-eval:
@@ -61,14 +63,14 @@ require-free-ports:
 require-bun:
 	@command -v bun >/dev/null || { echo "bun is not installed, see https://bun.sh"; exit 1; }
 
-server: model
-	$(SERVER_ENV) go run ./harness/cmd/server
+server: model build-server
+	$(SERVER_ENV) $(SERVER_BIN) $(SERVER_FLAGS)
 
 cli:
 	go run ./harness/cmd/cli
 
-model: require-model serve
-	@ollama show $(MODEL) >/dev/null 2>&1 || ollama pull $(MODEL)
+model: serve
+	@ollama show $(DEFAULT_MODEL) >/dev/null 2>&1 || ollama pull $(DEFAULT_MODEL)
 
 serve:
 	@curl -sf $(OLLAMA_URL)/api/version >/dev/null || { ollama serve >$(OLLAMA_LOG) 2>&1 & echo $$! >$(OLLAMA_PID); }
@@ -77,6 +79,3 @@ serve:
 
 stop:
 	@test -f $(OLLAMA_PID) && kill $$(cat $(OLLAMA_PID)) && rm $(OLLAMA_PID) || echo "no ollama server started by make"
-
-require-model:
-	@test -n "$(MODEL)" || { echo "set MODEL in .env or run: make server MODEL=<ollama model name>"; exit 1; }
