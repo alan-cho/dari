@@ -18,6 +18,7 @@ import (
 func NewHandler(client agent.Client) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+api.MessagesPath, sendHandler(client))
+	mux.HandleFunc("POST "+api.FixtureResetPath, resetHandler(client))
 	return mux
 }
 
@@ -31,6 +32,17 @@ func sendHandler(client agent.Client) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, response)
+	}
+}
+
+func resetHandler(client agent.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		if err := agent.ResetFixture(client); err != nil {
+			status, body := errorResponse(err)
+			writeJSON(w, status, body)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	}
 }
 

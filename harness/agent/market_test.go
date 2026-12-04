@@ -89,3 +89,7 @@ func TestMarketToolsThroughTheLoop(t *testing.T) {
 		t.Fatalf("order log = %s, err = %v", log, err)
 	}
 }
+
+func orderRequest() market.OrderRequest {
+	return market.OrderRequest{ClientOrderID: "a", Symbol: "AAPL", Side: market.Buy, Qty: 1, Type: market.Market, TimeInForce: market.DayOrder}
+}

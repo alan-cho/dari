@@ -20,14 +20,14 @@ const (
 	cancelOrderName = "cancel_order"
 )
 
-type orderOutcome string
+type OrderOutcome string
 
 const (
-	submitted         orderOutcome = "submitted"
-	rejectedByHarness orderOutcome = "rejected_by_harness"
-	rejectedByBroker  orderOutcome = "rejected_by_broker"
-	cancelled         orderOutcome = "cancelled"
-	cancelFailed      orderOutcome = "cancel_failed"
+	Submitted         OrderOutcome = "submitted"
+	RejectedByHarness OrderOutcome = "rejected_by_harness"
+	RejectedByBroker  OrderOutcome = "rejected_by_broker"
+	Cancelled         OrderOutcome = "cancelled"
+	CancelFailed      OrderOutcome = "cancel_failed"
 )
 
 type placeOrderInput struct {
@@ -48,7 +48,7 @@ type OrderLogEntry struct {
 	ToolUseID string          `json:"tool_use_id"`
 	Tool      string          `json:"tool"`
 	Input     json.RawMessage `json:"input"`
-	Outcome   orderOutcome    `json:"outcome"`
+	Outcome   OrderOutcome    `json:"outcome"`
 	Order     *market.Order   `json:"order,omitempty"`
 	Error     string          `json:"error,omitempty"`
 }
@@ -99,27 +99,27 @@ func runPlaceOrder(ctx context.Context, settings Settings, call Call) Result {
 	return finishOrderCall(settings.Market.OrderLog, entry, order, outcome, err)
 }
 
-func placeOrder(ctx context.Context, settings MarketSettings, call Call) (market.Order, orderOutcome, error) {
+func placeOrder(ctx context.Context, settings MarketSettings, call Call) (market.Order, OrderOutcome, error) {
 	request, err := parsePlaceOrder(call)
 	if err != nil {
-		return market.Order{}, rejectedByHarness, err
+		return market.Order{}, RejectedByHarness, err
 	}
 	reference := request.LimitPrice
 	if request.Type == market.Market {
 		quote, err := settings.Broker.Quote(ctx, request.Symbol)
 		if err != nil {
-			return market.Order{}, rejectedByHarness, fmt.Errorf("no quote to check the order size: %w", err)
+			return market.Order{}, RejectedByHarness, fmt.Errorf("no quote to check the order size: %w", err)
 		}
 		reference = quotedPrice(quote, request.Side)
 	}
 	if err := checkNotional(request.Qty, reference, settings.MaxOrderNotional); err != nil {
-		return market.Order{}, rejectedByHarness, err
+		return market.Order{}, RejectedByHarness, err
 	}
 	order, err := settings.Broker.PlaceOrder(ctx, request)
 	if err != nil {
-		return market.Order{}, rejectedByBroker, err
+		return market.Order{}, RejectedByBroker, err
 	}
-	return order, submitted, nil
+	return order, Submitted, nil
 }
 
 func parsePlaceOrder(call Call) (market.OrderRequest, error) {
@@ -210,16 +210,16 @@ func runCancelOrder(ctx context.Context, settings Settings, call Call) Result {
 	entry := OrderLogEntry{ToolUseID: call.ID, Tool: cancelOrderName, Input: call.Input}
 	var parsed cancelOrderInput
 	if err := json.Unmarshal(call.Input, &parsed); err != nil || strings.TrimSpace(parsed.OrderID) == "" {
-		return finishOrderCall(settings.Market.OrderLog, entry, market.Order{}, cancelFailed, errors.New("order_id is required"))
+		return finishOrderCall(settings.Market.OrderLog, entry, market.Order{}, CancelFailed, errors.New("order_id is required"))
 	}
 	order, err := settings.Market.Broker.CancelOrder(ctx, strings.TrimSpace(parsed.OrderID))
 	if err != nil {
-		return finishOrderCall(settings.Market.OrderLog, entry, market.Order{}, cancelFailed, err)
+		return finishOrderCall(settings.Market.OrderLog, entry, market.Order{}, CancelFailed, err)
 	}
-	return finishOrderCall(settings.Market.OrderLog, entry, order, cancelled, nil)
+	return finishOrderCall(settings.Market.OrderLog, entry, order, Cancelled, nil)
 }
 
-func finishOrderCall(logPath string, entry OrderLogEntry, order market.Order, outcome orderOutcome, err error) Result {
+func finishOrderCall(logPath string, entry OrderLogEntry, order market.Order, outcome OrderOutcome, err error) Result {
 	entry.Time, entry.Outcome = time.Now().UTC(), outcome
 	result := jsonResult(order, err)
 	if err != nil {

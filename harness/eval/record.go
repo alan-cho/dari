@@ -23,6 +23,8 @@ type Run struct {
 	MaxTokens int64           `json:"maxTokens"`
 	Strategy  string          `json:"strategy"`
 	Tools     []string        `json:"tools"`
+	Suites    []Suite         `json:"suites"`
+	Broker    string          `json:"broker,omitempty"`
 	MaxTurns  int             `json:"maxTurns"`
 	Results   []Result        `json:"results"`
 	Summary   map[Suite]Tally `json:"summary"`

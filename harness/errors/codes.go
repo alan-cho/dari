@@ -22,6 +22,7 @@ const (
 	TurnLimit      Code = "TURN_LIMIT"
 	ToolSetup      Code = "TOOL_SETUP"
 	BrokerSetup    Code = "BROKER_SETUP"
+	NoFixture      Code = "NO_FIXTURE"
 )
 
 const unrecognizedDescription = "unrecognized error code"
@@ -46,6 +47,7 @@ var descriptions = map[Code]string{
 	TurnLimit:      "model reached the turn limit before finishing",
 	ToolSetup:      "tool workspace is missing or unwritable",
 	BrokerSetup:    "broker could not be set up",
+	NoFixture:      "server has no fixture broker to reset",
 }
 
 func describe(code Code) string {

@@ -12,7 +12,10 @@ func FormatResult(result Result) string {
 func FormatSummary(summary map[Suite]Tally) string {
 	var report strings.Builder
 	for _, suite := range Suites {
-		tally := summary[suite]
+		tally, ok := summary[suite]
+		if !ok {
+			continue
+		}
 		fmt.Fprintf(&report, "%-9s %d/%d passed  %6.1fs  %6d in  %6d out  %4d turns  %4d tools\n", suite, tally.Passed, tally.Total, seconds(tally.DurationMs), tally.Usage.Prompt, tally.Usage.Output, tally.Turns, tally.ToolCalls)
 	}
 	return report.String()

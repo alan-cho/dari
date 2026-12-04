@@ -8,6 +8,7 @@ import (
 
 var statuses = map[herrors.Code]int{
 	herrors.BadRequest:     http.StatusBadRequest,
+	herrors.NoFixture:      http.StatusConflict,
 	herrors.Truncated:      http.StatusUnprocessableEntity,
 	herrors.Refused:        http.StatusUnprocessableEntity,
 	herrors.TurnLimit:      http.StatusUnprocessableEntity,

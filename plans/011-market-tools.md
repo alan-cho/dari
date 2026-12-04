@@ -1,6 +1,6 @@
 # Plan: Market Tools
 
-Status: `IN PROGRESS`
+Status: `COMPLETE`
 
 Date: 2026-12-04
 
@@ -119,6 +119,9 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 - 2026-12-04 - Duplicate orders after a failed and resent request are accepted: paper money; the order log and `account` make them visible.
 - 2026-12-04 - Tool handlers receive a `Call{ID, Input}` instead of the raw input: `place_order` needs the `tool_use` id for `client_order_id` and the order log. The loop passes the id it already has, a one-line change.
 - 2026-12-04 - Order log outcomes are `submitted`, `rejected_by_harness` (bad input or over the limit), `rejected_by_broker`, `cancelled`, and `cancel_failed`.
+- 2026-12-04 - The market fixture uses made-up tickers (`ACME`, `BOLT`) with seeded random-walk daily bars from 2025-05-01 to 2026-06-01: the model cannot answer from memory, and every expected answer is computed from the committed CSVs.
+- 2026-12-04 - Numeric tolerances are just over half a rounding step (0.0051 for 2 decimals, 0.051 for 1 decimal): a first run with ±0.1 let a wrong method (open instead of close) pass.
+- 2026-12-04 - `SUITES` defaults to `knowledge`, `logic`, and `coding`, so `make run:eval` is unchanged. `market` runs only through `make run:eval:market`, which takes `MARKET_TOOLS` (default: all market tools plus `bash`). When `bars` is not among them, the fixture CSVs are copied into `WORKSPACE/data`.
 - 2026-12-04 - Bars are adjusted (`adjustment=all`) and come from the SIP feed: required by `BUILDING_STRATEGIES.md` §2, and free for data older than 15 minutes.
 
 ## Risks
@@ -154,7 +157,7 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 | 6 | Scripted-model loop test against the fixture, covering bars, account, and order | YES |
 | 7 | `alpaca` adapter (paper URLs, SIP adjusted bars, IEX quote, paging, timeout), enabled in `market.Load`, with `httptest` tests | YES |
 | 8 | `.env.example` and README: Alpaca paper setup, new variables, plain rendering of market tools | YES |
-| 9 | `market` suite: fixture data, numeric grader, action grading from the log slice, fixture reset, `SUITES`, and `run:eval:market`; run with market tools and with `bash` only on the local model and record the results | NO |
+| 9 | `market` suite: fixture data, numeric grader, action grading from the log slice, fixture reset, `SUITES`, and `run:eval:market`; run with market tools and with `bash` only on the local model and record the results | YES |
 
 ## Results
 
@@ -170,3 +173,17 @@ One run at `d018aae` plus the task 2 changes, `llama3.2:3b`, `STRATEGY=single`, 
 - The two calls that sent `timeout_s` as `"60"` now run instead of failing.
 - The remaining errors come from the model's own commands (shell syntax errors and files that do not exist).
 - The ±1 case gap is within plan 007's run-to-run noise.
+
+### Task 9: market suite
+
+One run each at `9ef33e3` (a work-in-progress commit later squashed into the task 9 commit, with the same code), `llama3.2:3b`, `STRATEGY=single`, `MAX_TURNS=10`, 8 cases. Both runs use the fixture broker.
+
+| Tools | Total | Data (5) | Actions (3) | Turns | Tool calls | Prompt tokens | Output tokens |
+| ----- | ----- | -------- | ----------- | ----- | ---------- | ------------- | ------------- |
+| `bash` + market tools (`20261204-191527`) | 2/8 | 1/5 | 1/3 | 16 | 8 | ~8.8k | ~1.1k |
+| `bash` only, CSVs in `data/` (`20261204-191536`) | 0/8 | 0/5 | 0/3 | 14 | 7 | ~3.8k | ~1.5k |
+
+- With the market tools, the model calls the right tool with valid inputs almost every time: `bars` with sensible dates, `account`, and `place_order`. It fails at the next step. It does arithmetic in its head instead of running a script over the CSV (one SMA answer was 43.67 against 91.60). It describes the cancel instead of calling `cancel_order`. It sends `qty: 1000` for a $900 budget.
+- `bash` only scores 0. The model never finds or reads the files in `data/`, and it cannot place orders.
+- An earlier run with ±0.1 tolerances scored 4/8, with one pass from the wrong method. One case failed with `TRUNCATED` at `MAX_TOKENS`. Expect several cases of run-to-run noise at this size.
+- The scripted-model test (`harness/agent/market_test.go`) shows the tools work end to end, so the gap is the model. This is the baseline for the retrained trading model.

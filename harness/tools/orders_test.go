@@ -91,14 +91,14 @@ func TestRunPlaceOrder(t *testing.T) {
 		input       string
 		maxNotional float64
 		isError     bool
-		outcome     orderOutcome
+		outcome     OrderOutcome
 	}{
-		{"submits an order within the limit", `{"symbol":"AAPL","side":"buy","qty":2}`, 500, false, submitted},
-		{"refuses a market order above the limit at the quote", `{"symbol":"AAPL","side":"buy","qty":5}`, 500, true, rejectedByHarness},
-		{"refuses a limit order above the limit at its price", `{"symbol":"AAPL","side":"buy","qty":2,"type":"limit","limit_price":300}`, 500, true, rejectedByHarness},
-		{"refuses invalid input", `{"symbol":"AAPL","side":"short","qty":1}`, 500, true, rejectedByHarness},
-		{"refuses a market order without a quote", `{"symbol":"MSFT","side":"buy","qty":1}`, 500, true, rejectedByHarness},
-		{"reports a broker rejection", `{"symbol":"AAPL","side":"buy","qty":20}`, 5000, true, rejectedByBroker},
+		{"submits an order within the limit", `{"symbol":"AAPL","side":"buy","qty":2}`, 500, false, Submitted},
+		{"refuses a market order above the limit at the quote", `{"symbol":"AAPL","side":"buy","qty":5}`, 500, true, RejectedByHarness},
+		{"refuses a limit order above the limit at its price", `{"symbol":"AAPL","side":"buy","qty":2,"type":"limit","limit_price":300}`, 500, true, RejectedByHarness},
+		{"refuses invalid input", `{"symbol":"AAPL","side":"short","qty":1}`, 500, true, RejectedByHarness},
+		{"refuses a market order without a quote", `{"symbol":"MSFT","side":"buy","qty":1}`, 500, true, RejectedByHarness},
+		{"reports a broker rejection", `{"symbol":"AAPL","side":"buy","qty":20}`, 5000, true, RejectedByBroker},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -111,7 +111,7 @@ func TestRunPlaceOrder(t *testing.T) {
 			if len(entries) != 1 || entries[0].Outcome != c.outcome || entries[0].ToolUseID != "toolu_1" {
 				t.Fatalf("log = %+v", entries)
 			}
-			if c.outcome == submitted && (entries[0].Order == nil || entries[0].Order.ClientOrderID != "toolu_1") {
+			if c.outcome == Submitted && (entries[0].Order == nil || entries[0].Order.ClientOrderID != "toolu_1") {
 				t.Fatalf("logged order = %+v", entries[0].Order)
 			}
 		})
@@ -140,11 +140,11 @@ func TestRunCancelOrder(t *testing.T) {
 	if first.IsError || !second.IsError || !missing.IsError {
 		t.Fatalf("first = %+v, second = %+v, missing = %+v", first, second, missing)
 	}
-	outcomes := []orderOutcome{}
+	outcomes := []OrderOutcome{}
 	for _, entry := range readOrderLog(t, settings.Market.OrderLog) {
 		outcomes = append(outcomes, entry.Outcome)
 	}
-	if !slices.Equal(outcomes, []orderOutcome{submitted, cancelled, cancelFailed, cancelFailed}) {
+	if !slices.Equal(outcomes, []OrderOutcome{Submitted, Cancelled, CancelFailed, CancelFailed}) {
 		t.Fatalf("outcomes = %v", outcomes)
 	}
 }
