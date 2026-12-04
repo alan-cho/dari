@@ -1,6 +1,6 @@
 # Plan: Tool Loop and Bash Tool
 
-Status: `DRAFT`
+Status: `IN PROGRESS`
 
 Date: 2026-12-04
 
@@ -65,15 +65,17 @@ Let the model act, not just answer: run a ReAct-style loop that executes tool ca
 - 2026-12-04 - `MAX_TURNS` is required: a safety limit on runaway loops and cost until the meter plan gives the model its own budget signal.
 - 2026-12-04 - No sandbox in this plan: `bash` runs with the user's permissions inside `WORKSPACE`. Until the sandbox plan lands, run tool-enabled sessions only in a container or VM, with no broker or API credentials in the environment.
 - 2026-12-04 - Tool failures go to the model as `is_error` results rather than harness errors, so the model can recover.
+- 2026-12-04 - No `thinking` block type: the harness targets open-source models through Ollama, which neither signs thinking nor requires it to be passed back, so thinking blocks are dropped from the transcript.
+- 2026-12-04 - Evals run against the local open-source model, not a frontier model: that is the model the harness is built for.
 
 ## Work Breakdown
 
 | # | Task | Completed |
 | - | ---- | --------- |
 | 1 | Add `plans/008-tool-loop.md` | YES |
-| 2 | Block-based `api.Message` in Go and `web/shared/api.ts`; conversion to and from SDK params; server validation | NO |
+| 2 | Block-based `api.Message` in Go and `web/shared/api.ts`; conversion to and from SDK params; server validation | YES |
 | 3 | Tool registry, tool config (`TOOLS`, `WORKSPACE`, `MAX_TURNS`, `BASH_TIMEOUT`, `TOOL_OUTPUT_MAX`), new error codes | NO |
 | 4 | Tool loop replacing `complete` in both strategies, with summed usage and the turn limit | NO |
 | 5 | `bash` tool: process-group timeout, combined output, middle truncation, full output spilled to a file | NO |
 | 6 | REPL and web render `tool_use` and `tool_result` as plain lines | NO |
-| 7 | Eval records tool call and turn counts; run the coding suite with and without `TOOLS=bash` on a frontier model and record results | NO |
+| 7 | Eval records tool call and turn counts; run the coding suite with and without `TOOLS=bash` on the local open-source model and record results | NO |

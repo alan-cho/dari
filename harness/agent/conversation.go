@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 
 	"dari/harness/api"
 	herrors "dari/harness/errors"
@@ -18,7 +17,7 @@ func Send(ctx context.Context, client Client, transcript []api.Message, input st
 	if err != nil {
 		return transcript, "", api.Usage{}, err
 	}
-	return messages, messages[len(messages)-1].Text, usage, nil
+	return messages, messages[len(messages)-1].Text(), usage, nil
 }
 
 func complete(ctx context.Context, client Client, system string, messages []api.Message) (string, api.Usage, error) {
@@ -29,23 +28,7 @@ func complete(ctx context.Context, client Client, system string, messages []api.
 	if err := checkStopReason(message.StopReason); err != nil {
 		return "", api.Usage{}, err
 	}
-	return replyText(message), usageFrom(message.Usage), nil
-}
-
-func toParams(messages []api.Message) []anthropic.MessageParam {
-	params := make([]anthropic.MessageParam, 0, len(messages))
-	for _, message := range messages {
-		params = append(params, toParam(message))
-	}
-	return params
-}
-
-func toParam(message api.Message) anthropic.MessageParam {
-	block := anthropic.NewTextBlock(message.Text)
-	if message.Role == api.Assistant {
-		return anthropic.NewAssistantMessage(block)
-	}
-	return anthropic.NewUserMessage(block)
+	return fromResponse(message).Text(), usageFrom(message.Usage), nil
 }
 
 func newParams(client Client, system string, messages []anthropic.MessageParam) anthropic.MessageNewParams {
@@ -73,14 +56,4 @@ func checkStopReason(reason anthropic.StopReason) error {
 	default:
 		return herrors.New(herrors.UnexpectedStop, fmt.Errorf("stop reason %q", reason))
 	}
-}
-
-func replyText(message *anthropic.Message) string {
-	var text strings.Builder
-	for _, block := range message.Content {
-		if textBlock, ok := block.AsAny().(anthropic.TextBlock); ok {
-			text.WriteString(textBlock.Text)
-		}
-	}
-	return text.String()
 }

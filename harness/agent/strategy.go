@@ -51,9 +51,9 @@ func planThenAnswer(ctx context.Context, client Client, request []api.Message) (
 }
 
 func userMessage(text string) api.Message {
-	return api.Message{Role: api.User, Text: text}
+	return api.TextMessage(api.User, text)
 }
 
 func assistantMessage(text string) api.Message {
-	return api.Message{Role: api.Assistant, Text: text}
+	return api.TextMessage(api.Assistant, text)
 }
