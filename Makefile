@@ -2,6 +2,7 @@ OLLAMA_URL := http://localhost:11434
 OLLAMA_LOG := .ollama.log
 OLLAMA_PID := .ollama.pid
 SERVER_BIN := .bin/server
+EVAL_BIN := .bin/eval
 LOG_DIR := .logs
 SERVER_LOG := $(LOG_DIR)/.$(shell date +%Y%m%d-%H%M%S).server.log
 SERVER_ENV := ANTHROPIC_BASE_URL=$(OLLAMA_URL) ANTHROPIC_API_KEY=ollama
@@ -12,13 +13,19 @@ START_SERVER = $(SERVER_ENV) $(SERVER_BIN) >$(SERVER_LOG) 2>&1 & \
 -include .env
 export
 
-.PHONY: run\:cli run\:web build-server require-free-ports require-bun server cli model serve stop require-model
+.PHONY: run\:cli run\:web run\:eval build-server build-eval require-free-ports require-bun server cli model serve stop require-model
 
 run\:cli: model build-server require-free-ports
 	@$(START_SERVER) go run ./harness/cmd/cli
 
 run\:web: model require-bun build-server require-free-ports
 	@$(START_SERVER) cd web && bun install --silent && bun run dev
+
+run\:eval: model build-server build-eval require-free-ports
+	@$(START_SERVER) $(EVAL_BIN)
+
+build-eval:
+	@go build -o $(EVAL_BIN) ./harness/cmd/eval
 
 build-server:
 	@go build -o $(SERVER_BIN) ./harness/cmd/server

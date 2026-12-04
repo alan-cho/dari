@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
+	"strings"
 
 	herrors "dari/harness/errors"
 )
@@ -40,4 +42,15 @@ func RequirePositiveInt(name string) (int64, error) {
 		return 0, herrors.New(herrors.InvalidEnv, fmt.Errorf("%s=%q is not a positive integer", name, value))
 	}
 	return number, nil
+}
+
+func RequireOneOf(name string, allowed []string) (string, error) {
+	value, err := Require(name)
+	if err != nil {
+		return "", err
+	}
+	if !slices.Contains(allowed, value) {
+		return "", herrors.New(herrors.InvalidEnv, fmt.Errorf("%s=%q is not one of %s", name, value, strings.Join(allowed, ", ")))
+	}
+	return value, nil
 }
