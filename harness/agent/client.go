@@ -38,5 +38,11 @@ func CreateClient() (Client, error) {
 	if err != nil {
 		return Client{}, err
 	}
+	if tools.UsesBroker(toolConfig.Enabled) {
+		toolConfig.Settings.Market, err = tools.LoadMarket()
+		if err != nil {
+			return Client{}, err
+		}
+	}
 	return Client{api: anthropic.NewClient(), model: model, maxTokens: maxTokens, strategy: Strategy(strategy), tools: toolConfig}, nil
 }

@@ -123,6 +123,7 @@ type Account struct {
 }
 
 type Broker interface {
+	Clock(ctx context.Context) (Clock, error)
 	Bars(ctx context.Context, request BarsRequest) (Bars, error)
 	Quote(ctx context.Context, symbol string) (Quote, error)
 	Account(ctx context.Context) (Account, error)

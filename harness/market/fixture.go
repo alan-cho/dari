@@ -53,6 +53,10 @@ func (f *Fixture) Reset() {
 	f.ledger = openingLedger(f.data)
 }
 
+func (f *Fixture) Clock(_ context.Context) (Clock, error) {
+	return f.data.Clock, nil
+}
+
 func (f *Fixture) Bars(_ context.Context, request BarsRequest) (Bars, error) {
 	return selectBars(f.data, request)
 }

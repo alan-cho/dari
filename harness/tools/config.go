@@ -79,8 +79,10 @@ func prepareWorkspace(workspace string) (string, error) {
 	if containsPath(absolute, serverDir) {
 		return "", herrors.New(herrors.ToolSetup, fmt.Errorf("workspace %s contains the server directory %s", absolute, serverDir))
 	}
-	if err := os.MkdirAll(filepath.Join(absolute, OutputsDir), 0o755); err != nil {
-		return "", herrors.New(herrors.ToolSetup, err)
+	for _, dir := range []string{OutputsDir, DataDir} {
+		if err := os.MkdirAll(filepath.Join(absolute, dir), 0o755); err != nil {
+			return "", herrors.New(herrors.ToolSetup, err)
+		}
 	}
 	return absolute, nil
 }

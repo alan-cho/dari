@@ -14,6 +14,7 @@ type Settings struct {
 	Workspace   string
 	BashTimeout time.Duration
 	OutputMax   int
+	Market      MarketSettings
 }
 
 type Result struct {
@@ -29,7 +30,10 @@ type tool struct {
 }
 
 var registry = map[string]tool{
-	bashName: {definition: bashDefinition, run: runBash},
+	bashName:    {definition: bashDefinition, run: runBash},
+	barsName:    {definition: barsDefinition, run: runBars},
+	quoteName:   {definition: quoteDefinition, run: runQuote},
+	accountName: {definition: accountDefinition, run: runAccount},
 }
 
 func Names() []string {
