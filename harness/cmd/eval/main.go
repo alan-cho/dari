@@ -10,6 +10,7 @@ import (
 	"dari/harness/agent"
 	"dari/harness/config"
 	"dari/harness/eval"
+	"dari/harness/tools"
 	"dari/harness/version"
 )
 
@@ -52,12 +53,16 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	toolConfig, err := tools.Load()
+	if err != nil {
+		return err
+	}
 	cases, err := eval.Load(suitesDir)
 	if err != nil {
 		return err
 	}
 
-	record := eval.Run{StartedAt: time.Now(), Harness: harness, Model: model, MaxTokens: maxTokens, Strategy: strategy}
+	record := eval.Run{StartedAt: time.Now(), Harness: harness, Model: model, MaxTokens: maxTokens, Strategy: strategy, Tools: toolConfig.Enabled, MaxTurns: toolConfig.MaxTurns}
 	for _, c := range cases {
 		result := eval.Evaluate(ctx, serverURL.String(), testdataDir, c)
 		fmt.Println(eval.FormatResult(result))
