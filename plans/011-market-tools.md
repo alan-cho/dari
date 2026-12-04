@@ -139,6 +139,8 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 | 12 | `STRATEGY=plan` places orders during its planning pass | MINOR | MITIGATED | The planning pass runs without the order tools |
 | 13 | `cmd/eval` calls `tools.Load` and fails with `BrokerSetup` | MINOR | MITIGATED | Broker setup moves to `market.Load`, called only by the server |
 | 14 | The model can edit the order log in its workspace | MINOR | MITIGATED | `ORDER_LOG` must lie outside `WORKSPACE` |
+| 15 | The `httptest` fixtures for latest quote (`/v2/stocks/quotes/latest`), cancel (`DELETE /v2/orders/{id}` → 204), and clock (`/v2/clock`) were written from memory, because those Alpaca doc pages returned 404 during the build. Bars, orders, account, and positions were checked against the docs. If a shape is wrong, the adapter fails on a live paper account. | MINOR | OPEN | Run each tool once against a real paper account before relying on them |
+| 16 | On the free plan, SIP bars from the last 15 minutes are refused | MINOR | MITIGATED | The adapter moves `end` back to 16 minutes before now |
 
 ## Work Breakdown
 
@@ -150,7 +152,7 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 | 4 | Read tools (`bars`, `quote`, `account`), symbol and date parsing, `data/` dir, with fixture tests | YES |
 | 5 | Order tools (`place_order`, `cancel_order`), notional limit, `ORDER_LOG`, order tools removed from the planning pass, with fixture tests | YES |
 | 6 | Scripted-model loop test against the fixture, covering bars, account, and order | YES |
-| 7 | `alpaca` adapter (paper URLs, SIP adjusted bars, IEX quote, paging, timeout), enabled in `market.Load`, with `httptest` tests | NO |
+| 7 | `alpaca` adapter (paper URLs, SIP adjusted bars, IEX quote, paging, timeout), enabled in `market.Load`, with `httptest` tests | YES |
 | 8 | `.env.example` and README: Alpaca paper setup, new variables, plain rendering of market tools | NO |
 | 9 | `market` suite: fixture data, numeric grader, action grading from the log slice, fixture reset, `SUITES`, and `run:eval:market`; run with market tools and with `bash` only on the local model and record the results | NO |
 
