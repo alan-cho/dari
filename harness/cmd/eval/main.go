@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"dari/harness/agent"
 	"dari/harness/config"
 	"dari/harness/eval"
 	"dari/harness/version"
@@ -16,6 +17,7 @@ const (
 	serverURLEnv = "SERVER_URL"
 	modelEnv     = "MODEL"
 	maxTokensEnv = "MAX_TOKENS"
+	strategyEnv  = "STRATEGY"
 	suitesDir    = "evals/suites"
 	runsDir      = "evals/runs"
 )
@@ -46,12 +48,16 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	strategy, err := config.RequireOneOf(strategyEnv, agent.StrategyNames())
+	if err != nil {
+		return err
+	}
 	cases, err := eval.Load(suitesDir)
 	if err != nil {
 		return err
 	}
 
-	record := eval.Run{StartedAt: time.Now(), Harness: harness, Model: model, MaxTokens: maxTokens}
+	record := eval.Run{StartedAt: time.Now(), Harness: harness, Model: model, MaxTokens: maxTokens, Strategy: strategy}
 	for _, c := range cases {
 		result := eval.Evaluate(ctx, serverURL.String(), testdataDir, c)
 		fmt.Println(eval.FormatResult(result))

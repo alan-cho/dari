@@ -21,6 +21,7 @@ type Run struct {
 	Harness   version.Harness `json:"harness"`
 	Model     string          `json:"model"`
 	MaxTokens int64           `json:"maxTokens"`
+	Strategy  string          `json:"strategy"`
 	Results   []Result        `json:"results"`
 	Summary   map[Suite]Tally `json:"summary"`
 }

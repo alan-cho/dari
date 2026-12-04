@@ -9,12 +9,14 @@ import (
 const (
 	modelEnv     = "MODEL"
 	maxTokensEnv = "MAX_TOKENS"
+	strategyEnv  = "STRATEGY"
 )
 
 type Client struct {
 	api       anthropic.Client
 	model     string
 	maxTokens int64
+	strategy  Strategy
 }
 
 func CreateClient() (Client, error) {
@@ -26,5 +28,9 @@ func CreateClient() (Client, error) {
 	if err != nil {
 		return Client{}, err
 	}
-	return Client{api: anthropic.NewClient(), model: model, maxTokens: maxTokens}, nil
+	strategy, err := config.RequireOneOf(strategyEnv, StrategyNames())
+	if err != nil {
+		return Client{}, err
+	}
+	return Client{api: anthropic.NewClient(), model: model, maxTokens: maxTokens, strategy: Strategy(strategy)}, nil
 }
