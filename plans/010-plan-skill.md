@@ -1,4 +1,4 @@
-# Plan: Plan Skill
+# Plan: Premortem Skill
 
 Status: `COMPLETE`
 
@@ -6,7 +6,7 @@ Date: 2026-12-04
 
 ## Goal
 
-Add a `plan` skill that Claude follows to draft and revise plans in `/plans` with the user, and to question the user in order to break the plan before implementation starts.
+Add a `premortem` skill that Claude follows to draft and revise plans in `/plans` with the user, and to question the user in order to break the plan before implementation starts.
 
 ## Out of Scope
 
@@ -23,9 +23,9 @@ Add a `plan` skill that Claude follows to draft and revise plans in `/plans` wit
 ## Design
 
 ```
- implement step 1 ──(1) invokes──► plan skill
- plan skill ──(2) Draft: reads /plans, the code the plan touches, TEMPLATE.md──► DRAFT plan
- plan skill ──(3) Challenge: applies the lenses for a new plan or a revision──► problems
+ implement step 1 ──(1) invokes──► premortem skill
+ premortem skill ──(2) Draft: reads /plans, the code the plan touches, TEMPLATE.md──► DRAFT plan
+ premortem skill ──(3) Challenge: applies the lenses for a new plan or a revision──► problems
      └─ plan touches harness code ──► Plan subagent critic, sees only the plan and repo ──► problems
  problems ──(4) answerable from the repo──► Claude fixes the plan, risk MITIGATED
  problems ──(5) needs the user──► risk OPEN, AskUserQuestion, BLOCKING first, recommended answer first
@@ -48,6 +48,7 @@ Add a `plan` skill that Claude follows to draft and revise plans in `/plans` wit
 - 2026-12-04 - Plans that touch harness code also get a fresh `Plan` subagent as critic, without the conversation: the author shares its own blind spots.
 - 2026-12-04 - New plans go through all lenses; revisions only through the lenses their change touches: keeps small revisions cheap.
 - 2026-12-04 - Skill and docs plans get no independent critic, accepted as a risk: they change no runtime behavior.
+- 2026-12-04 - Named `premortem`, not `plan`: avoids clashing with Claude Code's built-in `/plan` command and `Plan` subagent.
 - 2026-12-04 - Risks get their own section in the template instead of living in `Accepted Decisions`: open and accepted risks are visible at a glance.
 
 ## Risks
@@ -65,5 +66,5 @@ Add a `plan` skill that Claude follows to draft and revise plans in `/plans` wit
 | - | ---- | --------- |
 | 1 | Add `plans/010-plan-skill.md` | YES |
 | 2 | Add `Risks` section to `plans/TEMPLATE.md` | YES |
-| 3 | Add `.claude/skills/plan/SKILL.md` | YES |
-| 4 | `implement` step 1 invokes the `plan` skill | YES |
+| 3 | Add `.claude/skills/premortem/SKILL.md` | YES |
+| 4 | `implement` step 1 invokes the `premortem` skill | YES |

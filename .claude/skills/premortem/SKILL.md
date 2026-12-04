@@ -1,9 +1,9 @@
 ---
-name: plan
+name: premortem
 description: Draft, revise, and stress-test a plan in /plans with the user before implementation. Grounds the plan in the code, then questions the user to break it, and records every answer in the plan. Use when creating or changing a plan, or when the user asks to challenge one.
 ---
 
-# Plan
+# Premortem
 
 A plan is ready when it has survived an attempt to break it. Work through these steps in order.
 
