@@ -64,7 +64,7 @@ Add a `premortem` skill that Claude follows to draft and revise plans in `/plans
 
 | # | Task | Completed |
 | - | ---- | --------- |
-| 1 | Add `plans/010-plan-skill.md` | YES |
+| 1 | Add `plans/010-premortem-skill.md` | YES |
 | 2 | Add `Risks` section to `plans/TEMPLATE.md` | YES |
 | 3 | Add `.claude/skills/premortem/SKILL.md` | YES |
 | 4 | `implement` step 1 invokes the `premortem` skill | YES |
