@@ -1,6 +1,6 @@
 # Plan: Plan-Then-Answer
 
-Status: `IN PROGRESS`
+Status: `COMPLETE`
 
 Date: 2026-11-28
 
@@ -61,5 +61,18 @@ Get the model to think more by splitting each user input into two model calls: a
 | 2 | Extract single-call step from `agent.Send`; add `Single` and `PlanThenAnswer` strategies with summed usage | YES |
 | 3 | `STRATEGY` config; server uses selected strategy | YES |
 | 4 | Eval record: `strategy` header and per-result `messages` | YES |
-| 5 | Run evals for `single` and `plan`, commit both run records, compare | NO |
+| 5 | Run evals for `single` and `plan`, commit both run records, compare | YES |
 
+
+## Results
+
+Two runs per strategy at `9e82f73`, `llama3.2:3b`, 15 cases.
+
+| Strategy | Run 1 | Run 2 | Knowledge | Logic | Coding | Prompt tokens | Output tokens |
+| -------- | ----- | ----- | --------- | ----- | ------ | ------------- | ------------- |
+| `single` | 9/15  | 8/15  | 4, 4      | 4, 3  | 1, 1   | ~2.3k         | ~3.7k         |
+| `plan`   | 8/15  | 7/15  | 3, 4      | 3, 2  | 2, 1   | ~9.9k         | ~5.7k         |
+
+- `plan` shows no gain and is within noise of `single`, at ~4x prompt tokens, ~1.5x output tokens, and ~1.6x wall time.
+- The plan turn ignores the "do not answer yet" system prompt: the eval user prompt asks for a final `Answer:` line, the 3B model follows the user message, and the answer turn copies the plan's answer. In practice `plan` became single-turn CoT plus an echo.
+- Follow-up: next strategies should add new information between turns (self-consistency votes, or compiler feedback for coding) instead of re-asking the same model the same question.
