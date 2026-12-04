@@ -1,6 +1,6 @@
 # Plan: Runtime Settings
 
-Status: `IN PROGRESS`
+Status: `COMPLETE`
 
 Date: 2026-12-04
 
@@ -187,4 +187,27 @@ The Makefile keeps `DEFAULT_MODEL` for `make model`. An `agent` test reads the `
 | 3 | Startup moves to flags: `-model-workspace`, `-order-log`, `-fixture`; Alpaca as the only live broker; removed-variable check; harness version at startup and `make server` on the binary; order log tagging. Rewire `cmd/eval` to flags, preflight with the fixture check, recorded settings, and fixture reset from `-tools`. Makefile `EVAL_FLAGS`, `MARKET_TOOLS`, `DEFAULT_MODEL` and its drift test; four-variable `.env.example`; README. Tests: removed-variable check, eval flag parsing, tagged log entries | YES |
 | 4 | REPL `/settings`, `/set`, `/reset`. Tests: command parsing by default type, `none`, reset, unknown command | YES |
 | 5 | Web proxy route for `/settings`, web `/settings`, `/set`, `/reset`. Typecheck, and run `make run:web` by hand | YES |
-| 6 | Rerun the default suites with no tools and compare them with `evals/runs/20261204-182344-56db839.json`. Rerun `run:eval:market` with `EVAL_FLAGS='-max-turns 10 -bash-timeout 60'` and compare with plan 011's market run. Record both under `Results`; a gap within plan 007's ±1 case noise counts as unchanged | NO |
+| 6 | Rerun the default suites with no tools and compare them with `evals/runs/20261204-182344-56db839.json`. Rerun `run:eval:market` with `EVAL_FLAGS='-max-turns 10 -bash-timeout 60'` and compare with plan 011's market run. Record both under `Results`; a gap within plan 007's ±1 case noise counts as unchanged | YES |
+
+## Results
+
+All runs are at `fdfea3d` on `llama3.2:3b`.
+
+### Default suites, no tools
+
+Three runs, with `make run:eval` and no flags, so the tool list is `[]`. Compared with the plan 008 baseline:
+
+| Run | Knowledge | Logic | Coding | Total | Prompt tokens (k / l / c) |
+| --- | --------- | ----- | ------ | ----- | ------------------------- |
+| Baseline `20261204-182344-56db839` | 3/5 | 5/5 | 1/5 | 9/15 | 859 / 692 / 793 |
+| `20261204-200703-fdfea3d` | 3/5 | 2/5 | 2/5 | 7/15 | 859 / 692 / 793 |
+| `20261204-200742-fdfea3d` | 2/5 | 1/5 | 0/5 | 3/15 | 859 / 692 / 793 |
+| `20261204-200815-fdfea3d` | 3/5 | 3/5 | 3/5 | 9/15 | 859 / 692 / 793 |
+
+- **The model's input is unchanged.** Prompt token counts match the baseline exactly in every suite. The model, `maxTokens` and strategy are the same, and no tool definitions are sent. With no tools, the turn limit changing from 1 to 20 makes no difference, because the model ends after one turn either way.
+- **The gap is sampling noise, and the noise is larger than plan 007 measured.** Earlier `single` runs on unchanged code scored logic 2, 4, 3 and 5 (`adca5e7`, `173744`, `173852`, `182344`). These three runs span 3 to 9 out of 15. Plan 007's ±1 estimate came from two runs and understates the spread.
+- **Follow-up:** set a fixed sampling temperature or seed for evals, or run each comparison several times. Otherwise harness changes can't be told apart from noise.
+
+### Market suite
+
+One run, `make run:eval:market EVAL_FLAGS='-max-turns 10 -bash-timeout 60'` (`20261204-200838-fdfea3d`), with the fixture broker and all tools: **2/8**. That equals plan 011's run (`20261204-191527`, 2/8), and the prompt tokens are about the same (8.8k). The same two cases pass, `account_cash` and `buy_market`. The fixture safety check, the fixture reset and the order log all worked through the new server flags.
