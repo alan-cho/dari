@@ -35,6 +35,9 @@ func Run(ctx context.Context, baseURL string) error {
 			fmt.Fprintln(os.Stderr, err)
 			continue
 		}
+		for _, line := range toolLines(response.Messages[len(transcript):]) {
+			fmt.Println(line)
+		}
 		transcript = response.Messages
 		fmt.Println(response.Reply)
 		fmt.Println(formatUsage(messageInput(response.Usage, previousTotal), response.Usage.Output, total(response.Usage)))
