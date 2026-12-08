@@ -5,10 +5,13 @@
       "ESNext",
       "DOM"
     ],
-    "types": []
+    "types": [],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
   },
   "include": [
     "**/*.ts",
+    "**/*.tsx",
     "../shared/**/*.ts"
   ],
   "exclude": [

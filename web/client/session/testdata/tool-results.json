@@ -1,0 +1,98 @@
+[
+  {
+    "name": "bash",
+    "input": {
+      "command": "echo hello && echo world"
+    },
+    "content": "exit code: 0\nhello\nworld\n",
+    "is_error": false
+  },
+  {
+    "name": "bash",
+    "input": {
+      "command": "echo broken >&2; exit 3"
+    },
+    "content": "exit code: 3\nbroken\n",
+    "is_error": true
+  },
+  {
+    "name": "bars",
+    "input": {
+      "symbol": "aapl"
+    },
+    "content": "wrote 3 bars to data/AAPL_1Day_20250603_20260603.csv\nfirst: 2026-06-01T20:00:00Z,100,100,100,100,100\nlast: 2026-06-03T20:00:00Z,102,102,102,102,100",
+    "is_error": false
+  },
+  {
+    "name": "quote",
+    "input": {
+      "symbol": "AAPL"
+    },
+    "content": "{\"symbol\":\"AAPL\",\"time\":\"2026-06-03T20:00:00Z\",\"bid\":102,\"ask\":102}",
+    "is_error": false
+  },
+  {
+    "name": "quote",
+    "input": {
+      "symbol": "MSFT"
+    },
+    "content": "unknown symbol: MSFT",
+    "is_error": true
+  },
+  {
+    "name": "place_order",
+    "input": {
+      "symbol": "AAPL",
+      "side": "buy",
+      "qty": 2
+    },
+    "content": "{\"id\":\"fixture-1\",\"client_order_id\":\"toolu_f\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":2,\"type\":\"market\",\"time_in_force\":\"day\",\"status\":\"filled\",\"filled_qty\":2,\"filled_avg_price\":102}",
+    "is_error": false
+  },
+  {
+    "name": "place_order",
+    "input": {
+      "symbol": "AAPL",
+      "side": "buy",
+      "qty": 1,
+      "type": "limit",
+      "limit_price": 50
+    },
+    "content": "{\"id\":\"fixture-2\",\"client_order_id\":\"toolu_g\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":1,\"type\":\"limit\",\"limit_price\":50,\"time_in_force\":\"day\",\"status\":\"accepted\",\"filled_qty\":0}",
+    "is_error": false
+  },
+  {
+    "name": "place_order",
+    "input": {
+      "symbol": "AAPL",
+      "side": "buy",
+      "qty": 100
+    },
+    "content": "order is worth $10200.00 (100 × $102.00), above the $1000 limit per order",
+    "is_error": true
+  },
+  {
+    "name": "cancel_order",
+    "input": {
+      "order_id": "fixture-2"
+    },
+    "content": "{\"id\":\"fixture-2\",\"client_order_id\":\"toolu_g\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":1,\"type\":\"limit\",\"limit_price\":50,\"time_in_force\":\"day\",\"status\":\"canceled\",\"filled_qty\":0}",
+    "is_error": false
+  },
+  {
+    "name": "account",
+    "input": {},
+    "content": "{\"cash\":796,\"equity\":1000,\"buying_power\":796,\"positions\":[{\"symbol\":\"AAPL\",\"qty\":2,\"avg_entry_price\":102,\"market_value\":204}],\"open_orders\":[],\"clock\":{\"now\":\"2026-06-03T20:00:00Z\",\"is_open\":true,\"next_open\":\"0001-01-01T00:00:00Z\",\"next_close\":\"0001-01-01T00:00:00Z\"}}",
+    "is_error": false
+  },
+  {
+    "name": "place_order",
+    "input": {
+      "symbol": "AAPL",
+      "side": "sell",
+      "qty": 1
+    },
+    "content": "{\"id\":\"fixture-3\",\"client_order_id\":\"toolu_unlogged\",\"symbol\":\"AAPL\",\"side\":\"sell\",\"qty\":1,\"type\":\"market\",\"time_in_force\":\"day\",\"status\":\"filled\",\"filled_qty\":1,\"filled_avg_price\":102}\nwarning: the order log was not written: open <tmp>/orders.jsonl: no such file or directory",
+    "is_error": false
+  }
+]
