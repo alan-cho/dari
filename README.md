@@ -27,6 +27,8 @@ The CLI and web client send settings with every message. The server fills in wha
 - `/set <key> <value>` changes one, for example `/set strategy plan`, `/set tools bash,bars`, or `/set tools none`.
 - `/reset <key>` goes back to the default, and `/reset` resets everything.
 
+In the web client, the ⚙ button in the chat opens the same settings as a form. A field you change counts as set, as with `/set`, even if it matches the default. Its reset button works like `/reset <key>`.
+
 | Key | Default | Limit |
 | --- | ------- | ----- |
 | `model` | `llama3.2:3b` | |
@@ -72,13 +74,20 @@ The CLI and web UI show market tool calls as `name {input}` lines.
 
 ## Dashboard
 
-The web client shows three panels:
+The web client is a Preact app with a header and two tabs. The open tab is kept in the URL (`#trade`, `#account`).
 
-- **Chart:** candles and volume for a symbol and timeframe, from the broker. An arrow marks each fill, at the bar and price where the order actually filled. Orders that are open, cancelled, expired, or rejected get no arrow. The chart switches to the symbol of the agent's latest `bars` or `place_order` call.
-- **Terminal:** the chat, with the same commands as the CLI.
-- **Account and orders:** cash, equity, positions, and the market clock, then the orders for the charted symbol. Each order shows who placed it: the model, from the order log, or "outside the agent" for orders placed another way. Orders the harness refused come from the order log.
+- **Header:** the broker, whether the market is open and when that changes next (re-checked every 30 seconds), the model and agent strategy in use, and equity.
+- **Trade tab:** the chart and the chat side by side.
+  - **Chart:** candles and volume for a symbol and timeframe, from the broker. An arrow marks each fill, at the bar and price where the order actually filled. Orders that are open, cancelled, expired, or rejected get no arrow. The chart switches to the symbol of the agent's latest `bars` or `place_order` call.
+  - **Chat:**
+    - Drag the divider to resize it; double-click the divider to reset. The `›` button collapses it to a rail, which shows a dot when a reply arrives. The browser remembers the width and whether it is collapsed.
+    - Each tool call is a one-line card, such as `place_order buy 2 AAPL market → filled @ 102.00`. Click it to see the full input and output.
+    - Replies render as markdown. Images and scripts are removed, and links open in a new tab.
+    - Enter sends, and Shift+Enter adds a line. Up and Down step through what you sent.
+    - While the agent works, a timer shows and you can keep typing.
+- **Account tab:** cash, equity, positions, and the market clock, then the orders for the charted symbol. Each order shows who placed it: the model, from the order log, or "outside the agent" for orders placed another way. Orders the harness refused come from the order log.
 
-The panels refresh after every reply, including failed ones, and when you press refresh. Without a broker, the chart and account panels say so and the terminal still works.
+The panels refresh after every reply, including failed ones, and when you press refresh. Without a broker, the header shows "no broker", the chart and account panels say so, and the chat still works.
 
 The dashboard reads these server routes, which the CLI can use too:
 
@@ -89,3 +98,5 @@ The dashboard reads these server routes, which the CLI can use too:
 | `GET /orders?symbol=&since=` | The broker's order history (up to 500 orders), joined with the order log, plus the orders the harness rejected. |
 
 Broker failures return `BROKER_REQUEST` with the broker's message.
+
+The chat's tool-card tests read `web/client/session/testdata/tool-results.json`, which a Go test writes from the tools' real output. When a tool's output changes, run `UPDATE_GOLDEN=1 go test ./harness/tools` and check the cards.

@@ -1,6 +1,6 @@
 # Plan: UI Shell
 
-Status: `IN PROGRESS`
+Status: `COMPLETE`
 
 Date: 2026-12-07
 
@@ -183,4 +183,32 @@ Rebuild the web client on Preact as a tabbed app with a status header, resizable
 | 3 | Tabs with hash route, header with `marketState`, resizable and collapsible chat with persisted layout, chart re-fit on show. Tests: `clampWidth`, `parseLayout`, `marketState`. Browser check at wide and narrow widths, and a reload on `#account` | YES |
 | 4 | Golden-file Go test of tool results; tool cards; `marked`, `dompurify`, and `jsdom` (dev) with `renderMarkdown`; multi-line input with history; working indicator. Tests: `toolCards` against the golden file, `renderMarkdown` sanitizing, line breaks, and links; history | YES |
 | 5 | Settings panel. Tests: `formOverrides` (default-valued edits kept, reset removes, unavailable tools kept). Browser check: apply, server error at the top, reset, agreement with `/set` | YES |
-| 6 | README: the tabs, the chat, and the settings panel | NO |
+| 6 | README: the tabs, the chat, and the settings panel | YES |
+
+## Results
+
+Checked in headless Chrome against the fixture broker (a copy with the market open) and against a server with no broker, with `llama3.2:3b`.
+
+- **Rebuild (task 2).** The Preact page matched the old one on every checklist item:
+  - the usage line and red error lines;
+  - `/settings`, `/set`, a rejected `/set maxTurns 0`, and an unknown command;
+  - a `TURN_LIMIT` failure;
+  - the chart switching to BOLT after the agent bought it, with the fill arrow;
+  - the position and order;
+  - the "no broker" messages.
+- **Layout (task 3).**
+  - Dragging the divider resized the chat and saved the width. Collapsing gave the chart the full width.
+  - A reply that arrived while the chat was collapsed lit the unread dot, and opening the chat cleared it.
+  - A reload on `#account` showed the Account tab. The chart loaded while hidden, and fitted correctly when the Trade tab was shown.
+  - Two bugs were found by these checks and fixed: `#trade { display: flex }` outranked `.view.hidden`, so the Trade view never hid, and an old `#terminal` rule centered the chat text.
+  - Below 1100 px the header wraps and the chat stacks under the chart.
+- **Chat (task 4).**
+  - Cards summarized real `quote`, failed `place_order`, and `bash` calls. Clicking a card expanded it, and Up recalled the last input. While the agent worked, Send was disabled but typing was not.
+  - The bundled renderer ran in Chrome against a reply carrying `<img onerror>`, `<script>`, `<svg onload>`, and a `javascript:` link. All four were removed and the page title stayed unchanged.
+- **Settings (task 5).**
+  - `/set maxTurns 20` (the default) showed as set in the form.
+  - An over-limit number was flagged inline and blocked Apply. An empty model showed the server's `BAD_REQUEST` at the top.
+  - Apply logged a notice, and `/settings` agreed with the form.
+- **Deviations.**
+  - The form's state is the overrides object itself, with pure helpers (`setNumber`, `setText`, `resetField`, `toggleTool`, `toolChoices`), instead of a single `formOverrides`.
+  - Markdown tests use `jsdom`, not happy-dom (see Accepted Decisions).
