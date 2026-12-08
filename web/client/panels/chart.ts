@@ -20,6 +20,7 @@ import {
 } from "lightweight-charts";
 import type { Candle, VolumeBar } from "../market/candles.ts";
 import type { FillMarker } from "../market/markers.ts";
+import { logicalWindow } from "../market/ranges.ts";
 import type { PositionLine } from "../market/position.ts";
 import type { ChartKind } from "../state/chartView.ts";
 import { palette } from "./palette.ts";
@@ -48,6 +49,7 @@ type Layers = {
   candleMarkers: ISeriesMarkersPluginApi<Time>;
   closeMarkers: ISeriesMarkersPluginApi<Time>;
   overlays: { label: string; series: ISeriesApi<"Line"> }[];
+  times: number[];
   kind: ChartKind;
   markers: FillMarker[];
   position: PositionLine | undefined;
@@ -86,11 +88,12 @@ export function createPriceChart(container: HTMLElement, readout: HTMLElement): 
     chart, candles, closes, volume,
     candleMarkers: createSeriesMarkers(candles, []),
     closeMarkers: createSeriesMarkers(closes, []),
-    overlays: [], kind: "candles", markers: [], position: undefined, priceLine: undefined,
+    overlays: [], times: [], kind: "candles", markers: [], position: undefined, priceLine: undefined,
   };
   chart.subscribeCrosshairMove((event) => showReadout(readout, event, layers));
   return {
     setBars: (bars, volumes) => {
+      layers.times = bars.map((candle) => candle.time);
       candles.setData(bars.map((candle) => ({ ...candle, time: candle.time as UTCTimestamp })));
       closes.setData(bars.map((candle) => ({ time: candle.time as UTCTimestamp, value: candle.close })));
       volume.setData(volumes.map((bar) => ({ time: bar.time as UTCTimestamp, value: bar.value, color: bar.rising ? palette.upMuted : palette.downMuted })));
@@ -119,16 +122,18 @@ export function createPriceChart(container: HTMLElement, readout: HTMLElement): 
       drawPosition(layers);
     },
     showWindow: (window) => {
-      if (window === undefined) {
+      const logical = window === undefined ? undefined : logicalWindow(layers.times, window);
+      if (logical === undefined) {
         chart.timeScale().fitContent();
         return;
       }
-      chart.timeScale().setVisibleRange({ from: window.from as UTCTimestamp, to: window.to as UTCTimestamp });
+      chart.timeScale().setVisibleLogicalRange(logical);
     },
     clear: () => {
       candles.setData([]);
       closes.setData([]);
       volume.setData([]);
+      layers.times = [];
       layers.markers = [];
       drawMarkers(layers);
       readout.textContent = "";

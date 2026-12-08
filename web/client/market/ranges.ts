@@ -42,3 +42,16 @@ export function rangeRequest(range: Range, timeframe: Timeframe): { timeframe: T
 export function visibleWindow(range: Range, lastBarTime: number): { from: number; to: number } {
   return { from: lastBarTime - rangeSpecs[range].windowDays * secondsPerDay, to: lastBarTime };
 }
+
+const rightMarginShare = 0.1;
+const minRightMarginBars = 3;
+
+export function logicalWindow(times: number[], window: { from: number; to: number }): { from: number; to: number } | undefined {
+  if (times.length === 0) {
+    return undefined;
+  }
+  const last = times.length - 1;
+  const first = Math.max(0, times.findIndex((time) => time >= window.from));
+  const margin = Math.max(minRightMarginBars, Math.ceil((last - first) * rightMarginShare));
+  return { from: first, to: last + margin };
+}

@@ -71,3 +71,26 @@ export function initialSymbol(saved: string, favorites: string[], assets: Loadab
     }
   }
 }
+
+const noBroker = "TOOL_UNAVAILABLE";
+
+export function assetsNote(assets: Loadable<AssetsResponse>): string | undefined {
+  if (assets.status === "error") {
+    return assets.code === noBroker ? undefined : `symbol list unavailable: ${assets.message}; type a symbol`;
+  }
+  if (assets.status === "ok" && assets.value.stale) {
+    return `symbol list from ${assets.value.fetched_at.slice(0, 10)}; the broker is not answering`;
+  }
+  return undefined;
+}
+
+export function moveHighlight(highlighted: number | undefined, step: 1 | -1, count: number): number | undefined {
+  if (count === 0) {
+    return undefined;
+  }
+  if (highlighted === undefined) {
+    return step === 1 ? 0 : undefined;
+  }
+  const next = highlighted + step;
+  return next < 0 ? undefined : Math.min(next, count - 1);
+}

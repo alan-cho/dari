@@ -177,8 +177,80 @@ button:hover {
 }
 
 #chart-symbol {
-  width: 12ch;
-  text-transform: uppercase;
+  width: 16ch;
+}
+
+.symbol-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 1ch;
+}
+
+.symbol-field {
+  position: relative;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.symbol-matches {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 10;
+  width: 56ch;
+  max-height: 40vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.symbol-matches li {
+  display: grid;
+  grid-template-columns: 10ch 1fr auto auto;
+  align-items: center;
+  gap: 1ch;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.symbol-matches li[aria-selected="true"],
+.symbol-matches li:hover {
+  background: var(--border);
+}
+
+.match-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.star {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.star.starred {
+  color: #f2cc60;
+}
+
+.picker-note.error {
+  color: var(--error);
+}
+
+#chart-favorites {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+#chart-favorites button[aria-pressed="true"] {
+  border-color: var(--muted);
 }
 
 #chart-readout {

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { Account, Asset, AssetsResponse } from "../../shared/api.ts";
 import { idle, loaded, loadFailed } from "../state/loadable.ts";
-import { initialSymbol, pickedSymbol, searchAssets } from "./assets.ts";
+import { assetsNote, initialSymbol, moveHighlight, pickedSymbol, searchAssets } from "./assets.ts";
 import { parseFavorites, toggleFavorite } from "./favorites.ts";
 import { addIndicator, ema, indicatorPoints, removeIndicator, sma } from "./indicators.ts";
 import { positionLine } from "./position.ts";
-import { rangeRequest, ranges, rangeSpecs, rangeTimeframe, visibleWindow } from "./ranges.ts";
+import { logicalWindow, rangeRequest, ranges, rangeSpecs, rangeTimeframe, visibleWindow } from "./ranges.ts";
 
 const maxBarsPerDay = { "1Min": 960, "5Min": 192, "15Min": 64, "1Hour": 16, "1Day": 1 } as const;
 const maxChartRows = 10000;
@@ -30,6 +30,15 @@ describe("ranges", () => {
 
   test("fetches the window, the warm-up, and a long weekend", () => {
     expect(rangeRequest("1M", "1Day")).toEqual({ timeframe: "1Day", days: 31 + 450 + 4 });
+  });
+
+  test.each([
+    ["starts at the first bar inside the window and leaves a right margin", [10, 20, 30, 40, 50], { from: 25, to: 50 }, { from: 2, to: 7 }],
+    ["widens the margin for a long window", Array.from({ length: 101 }, (_, index) => index), { from: 0, to: 100 }, { from: 0, to: 110 }],
+    ["shows every bar when the window starts after the last bar", [10, 20], { from: 99, to: 120 }, { from: 0, to: 4 }],
+    ["has nothing to show without bars", [], { from: 0, to: 1 }, undefined],
+  ] as const)("logicalWindow %s", (_name, times, window, want) => {
+    expect(logicalWindow([...times], window)).toEqual(want);
   });
 
   test("the window ends at the last bar", () => {
@@ -153,5 +162,30 @@ describe("favorites", () => {
   test("toggles a symbol on at the end and off again", () => {
     expect(toggleFavorite(["AAPL"], "MSFT")).toEqual(["AAPL", "MSFT"]);
     expect(toggleFavorite(["AAPL", "MSFT"], "AAPL")).toEqual(["MSFT"]);
+  });
+});
+
+describe("assetsNote", () => {
+  const listed = (stale: boolean) => loaded<AssetsResponse>({ assets: [], fetched_at: "2026-12-06T10:00:00Z", stale });
+  const failed = (code: string) => ({ status: "error" as const, message: `${code}: down`, code });
+  test.each([
+    ["says nothing for a fresh list", listed(false), undefined],
+    ["dates a stale list", listed(true), "symbol list from 2026-12-06; the broker is not answering"],
+    ["explains a failed list", failed("BROKER_REQUEST"), "symbol list unavailable: BROKER_REQUEST: down; type a symbol"],
+    ["leaves the no-broker case to the chart status", failed("TOOL_UNAVAILABLE"), undefined],
+  ] as const)("%s", (_name, given, want) => {
+    expect(assetsNote(given)).toBe(want);
+  });
+});
+
+describe("moveHighlight", () => {
+  test.each([
+    ["Down from nothing highlights the first row", undefined, 1, 3, 0],
+    ["Up from nothing stays on nothing", undefined, -1, 3, undefined],
+    ["Up from the first row clears the highlight", 0, -1, 3, undefined],
+    ["Down stops at the last row", 2, 1, 3, 2],
+    ["nothing to highlight in an empty list", undefined, 1, 0, undefined],
+  ] as const)("%s", (_name, from, step, count, want) => {
+    expect(moveHighlight(from, step, count)).toBe(want);
   });
 });

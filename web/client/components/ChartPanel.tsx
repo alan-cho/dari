@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Account, BarsResponse, OrderView, Timeframe } from "../../shared/api.ts";
+import type { Account, AssetsResponse, BarsResponse, OrderView, Timeframe } from "../../shared/api.ts";
 import { candles, toSeconds, volumes } from "../market/candles.ts";
 import { addIndicator, indicatorLabel, indicatorPoints, indicatorTypes, maxIndicators, maxPeriod, minPeriod, removeIndicator, type IndicatorType } from "../market/indicators.ts";
 import { fillMarkers } from "../market/markers.ts";
@@ -10,24 +10,27 @@ import { palette } from "../panels/palette.ts";
 import { chartKinds, type ChartView } from "../state/chartView.ts";
 import { chartStatus, emptyChartMessage } from "../state/dashboard.ts";
 import type { Loadable } from "../state/loadable.ts";
+import { FavoritesRow, SymbolPicker } from "./SymbolPicker.tsx";
 
 type Props = {
   chart: ChartView;
   bars: Loadable<BarsResponse>;
   orders: Loadable<OrderView>;
   account: Loadable<Account>;
+  assets: Loadable<AssetsResponse>;
+  favorites: string[];
   visible: boolean;
   onChoose: (change: Partial<ChartView>) => void;
+  onToggleFavorite: (symbol: string) => void;
+  onRefresh: () => void;
 };
 
-export function ChartPanel({ chart, bars, orders, account, visible, onChoose }: Props) {
-  const [symbol, setSymbol] = useState(chart.symbol);
+export function ChartPanel({ chart, bars, orders, account, assets, favorites, visible, onChoose, onToggleFavorite, onRefresh }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLPreElement>(null);
   const priceChart = useRef<PriceChart | undefined>(undefined);
   const series = bars.status === "ok" ? candles(bars.value.bars) : [];
   const window = series.length === 0 ? undefined : visibleWindow(chart.range, series.at(-1)!.time);
-  useEffect(() => setSymbol(chart.symbol), [chart.symbol]);
   useEffect(() => {
     priceChart.current = createPriceChart(container.current!, readout.current!);
   }, []);
@@ -62,22 +65,11 @@ export function ChartPanel({ chart, bars, orders, account, visible, onChoose }: 
   }, [visible]);
   const status = chartStatus(bars, orders);
   const empty = emptyChartMessage(bars);
-  const submit = (event: Event) => {
-    event.preventDefault();
-    onChoose({ symbol: symbol.trim().toUpperCase() });
-  };
+  const pick = (symbol: string) => onChoose({ symbol });
   return (
     <section id="chart-panel" class="panel">
-      <form id="chart-form" onSubmit={submit}>
-        <input
-          id="chart-symbol"
-          placeholder="symbol"
-          autocomplete="off"
-          spellcheck={false}
-          aria-label="symbol"
-          value={symbol}
-          onInput={(event) => setSymbol(event.currentTarget.value)}
-        />
+      <div id="chart-form">
+        <SymbolPicker symbol={chart.symbol} assets={assets} favorites={favorites} onPick={pick} onToggleFavorite={onToggleFavorite} />
         <div class="segmented" role="group" aria-label="range">
           {ranges.map((range) => (
             <button key={range} type="button" aria-pressed={chart.range === range} onClick={() => onChoose({ range })}>
@@ -99,10 +91,14 @@ export function ChartPanel({ chart, bars, orders, account, visible, onChoose }: 
             </button>
           ))}
         </div>
+        <button type="button" onClick={onRefresh}>
+          refresh
+        </button>
         <span id="chart-status" class={status.kind}>
           {status.text}
         </span>
-      </form>
+      </div>
+      <FavoritesRow favorites={favorites} symbol={chart.symbol} onPick={pick} />
       <IndicatorControls chart={chart} onChoose={onChoose} />
       <pre id="chart-readout" class="muted" ref={readout} />
       <div id="chart-frame">
