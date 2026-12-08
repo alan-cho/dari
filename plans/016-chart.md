@@ -1,6 +1,6 @@
 # Plan: Chart
 
-Status: `IN PROGRESS`
+Status: `COMPLETE`
 
 Date: 2026-12-07
 
@@ -208,7 +208,7 @@ Make the chart the center of the Trade tab. Let the user pick any tradable symbo
 | 3 | Web state: proxy route and types; `getBars` with `days` and `loadChart` from `rangeRequest`; `ChartView` in the reducer with `needsReload`, `parseChartView`, and dropping loads for an old view, updated in `App.tsx`, `ChartPanel.tsx`, and `dashboard.ts` so the commit typechecks; `rangeRequest`, `rangeWindowDays`; `sma`, `ema`; `positionLine`; `searchAssets`, `pickedSymbol`, `parseFavorites`, `toggleFavorite`, `initialSymbol`; the shared storage notice. Tests for each, including every allowed range and timeframe pair under 10,000 rows, a stale load dropped, and a short position | YES |
 | 4 | Web chart: range buttons and the limited timeframe select, visible window after load and on tab show, line mode, position line, overlays and the indicators control, readout values, pane watermarks, time label, empty-chart message | YES |
 | 5 | Web picker: `SymbolPicker` combobox, list status lines, star and favorites row, opening symbol and saved view. Run `make run:web` against the fixture and the paper account, and check in a browser at wide and narrow widths: each range, SMA 200 warm at the window's left edge on the paper account, line mode, an open position, SMA and EMA, favorites across a reload, the saved view across a reload, and the agent switching symbols | YES |
-| 6 | README: the picker, favorites, ranges, overlays, and the assets route | NO |
+| 6 | README: the picker, favorites, ranges, overlays, and the assets route | YES |
 
 ## Results
 
