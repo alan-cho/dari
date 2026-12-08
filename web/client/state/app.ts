@@ -33,7 +33,8 @@ export type Action =
   | { type: "rejected"; input: string; error: unknown }
   | { type: "chartChosen"; chart: Partial<ChartChoice> }
   | { type: "dashboardLoaded"; data: Partial<DashboardData> }
-  | { type: "noticed"; text: string };
+  | { type: "noticed"; text: string }
+  | { type: "settingsApplied"; overrides: Overrides; text: string };
 
 export const initialState: AppState = {
   session: initialSession,
@@ -70,6 +71,8 @@ export function reduce(state: AppState, action: Action): AppState {
       return { ...state, chart: { ...state.chart, ...action.chart } };
     case "dashboardLoaded":
       return { ...state, data: { ...state.data, ...action.data } };
+    case "settingsApplied":
+      return { ...state, session: { ...state.session, overrides: action.overrides }, log: [...state.log, { kind: "notice", text: action.text }] };
     case "noticed":
       return { ...state, log: [...state.log, { kind: "notice", text: action.text }] };
   }

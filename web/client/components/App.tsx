@@ -101,6 +101,11 @@ export function App() {
             unread={layout.chatCollapsed && state.log.length > seen}
             onToggle={() => setLayout({ ...layout, chatCollapsed: !layout.chatCollapsed }, true)}
             onInput={(input) => void (isCommand(input) ? command(input) : submit(input))}
+            overrides={state.session.overrides}
+            onApplySettings={async (overrides, summary) => {
+              await validateSettings(overrides);
+              dispatch({ type: "settingsApplied", overrides, text: summary });
+            }}
           />
         }
       />

@@ -391,3 +391,63 @@ button:hover {
 .markdown a {
   color: var(--accent);
 }
+
+.panel-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.settings {
+  max-height: 70%;
+  overflow: auto;
+  padding: 8px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  background: #11161d;
+}
+
+.settings-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: 16ch 1fr auto;
+  align-items: center;
+  gap: 4px 1ch;
+  padding: 2px 0;
+}
+
+.settings-row .label {
+  color: var(--muted);
+}
+
+.settings-row .control {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings input:not([type="checkbox"]),
+.settings select {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+}
+
+.tool-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 2ch;
+}
+
+.settings-actions {
+  display: flex;
+  gap: 1ch;
+  margin-top: 8px;
+}

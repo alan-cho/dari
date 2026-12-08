@@ -67,3 +67,17 @@ describe("reduce", () => {
     expect(state.data.bars.status).toBe("idle");
   });
 });
+
+describe("settings form apply", () => {
+  test("replaces the overrides and logs a notice, keeping the transcript", () => {
+    const state = run(
+      initialState,
+      { type: "submitted", input: "hi", at: 1 },
+      { type: "replied", response: reply("hello") },
+      { type: "settingsApplied", overrides: { tools: [] }, text: "settings applied: tools none" },
+    );
+    expect(state.session.overrides).toEqual({ tools: [] });
+    expect(state.session.transcript).toHaveLength(2);
+    expect(state.log.at(-1)).toEqual({ kind: "notice", text: "settings applied: tools none" });
+  });
+});
