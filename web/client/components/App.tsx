@@ -99,7 +99,7 @@ export function App() {
         visible={tab === "trade"}
         layout={layout}
         onResize={(chatWidth, done) => setLayout({ ...layout, chatWidth }, done)}
-        chart={<ChartPanel chart={state.chart} bars={state.data.bars} orders={state.data.orders} visible={tab === "trade"} onChoose={choose} />}
+        chart={<ChartPanel chart={state.chart} bars={state.data.bars} orders={state.data.orders} account={state.data.account} visible={tab === "trade"} onChoose={choose} />}
         chat={
           <ChatPanel
             log={state.log}

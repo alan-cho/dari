@@ -3,7 +3,7 @@ import type { Account, Asset, AssetsResponse } from "../../shared/api.ts";
 import { idle, loaded, loadFailed } from "../state/loadable.ts";
 import { initialSymbol, pickedSymbol, searchAssets } from "./assets.ts";
 import { parseFavorites, toggleFavorite } from "./favorites.ts";
-import { addIndicator, ema, removeIndicator, sma } from "./indicators.ts";
+import { addIndicator, ema, indicatorPoints, removeIndicator, sma } from "./indicators.ts";
 import { positionLine } from "./position.ts";
 import { rangeRequest, ranges, rangeSpecs, rangeTimeframe, visibleWindow } from "./ranges.ts";
 
@@ -55,6 +55,11 @@ describe("indicators", () => {
     ["accepts a period of 200", [], { type: "ema", period: 200 }, 1],
   ] as const)("%s", (_name, existing, added, length) => {
     expect(addIndicator([...existing], added)).toHaveLength(length);
+  });
+
+  test("points start at the bar where the period is filled", () => {
+    const closes = [1, 2, 3, 4].map((close, index) => ({ time: 100 + index, close }));
+    expect(indicatorPoints({ type: "sma", period: 3 }, closes)).toEqual([{ time: 102, value: 2 }, { time: 103, value: 3 }]);
   });
 
   test("removes only the matching indicator", () => {

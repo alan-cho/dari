@@ -75,6 +75,17 @@ export function chartStatus(bars: Loadable<BarsResponse>, orders: Loadable<Order
   }
 }
 
+export function emptyChartMessage(bars: Loadable<BarsResponse>): string | undefined {
+  switch (bars.status) {
+    case "idle":
+      return "pick a symbol to chart it";
+    case "error":
+      return `no chart: ${bars.message}`;
+    case "ok":
+      return bars.value.bars.length === 0 ? `no ${bars.value.timeframe} bars for ${bars.value.symbol} in this range; try a longer range or another timeframe` : undefined;
+  }
+}
+
 export function orderNotes(view: OrderView): string[] {
   const notes: string[] = [];
   if (view.truncated) {

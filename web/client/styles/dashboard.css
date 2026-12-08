@@ -152,8 +152,22 @@ button:hover {
   gap: 1ch;
 }
 
+#chart-indicators {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1ch;
+  margin-top: 6px;
+}
+
+#chart-indicators input {
+  width: 7ch;
+}
+
 #chart-form input,
-#chart-form select {
+#chart-form select,
+#chart-indicators input,
+#chart-indicators select {
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 2px 8px;
@@ -171,9 +185,73 @@ button:hover {
   min-height: 1.5em;
 }
 
+#chart-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
 #chart {
   flex: 1;
   min-height: 0;
+}
+
+#chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 15%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+#chart-empty.error {
+  color: var(--error);
+}
+
+#chart-time-label {
+  text-align: center;
+  font-size: 0.85em;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.segmented button {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.segmented button[aria-pressed="true"] {
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--chip-color);
+  border-radius: 4px;
+  padding: 0 0 0 6px;
+}
+
+.chip button {
+  border: none;
+  padding: 0 6px;
+  color: var(--muted);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .muted,

@@ -67,3 +67,11 @@ export function ema(values: number[], period: number): (number | undefined)[] {
 export function indicatorValues(indicator: Indicator, closes: number[]): (number | undefined)[] {
   return indicator.type === "sma" ? sma(closes, indicator.period) : ema(closes, indicator.period);
 }
+
+export function indicatorPoints(indicator: Indicator, candles: { time: number; close: number }[]): { time: number; value: number }[] {
+  const values = indicatorValues(indicator, candles.map((candle) => candle.close));
+  return candles.flatMap((candle, index) => {
+    const value = values[index];
+    return value === undefined ? [] : [{ time: candle.time, value }];
+  });
+}
