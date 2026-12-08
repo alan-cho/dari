@@ -1,4 +1,4 @@
-import type { Account, BarsResponse, OrderView, SendResponse, Timeframe } from "../../shared/api.ts";
+import type { Account, BarsResponse, OrderView, SendResponse, SettingsInfo, Timeframe } from "../../shared/api.ts";
 import type { Overrides } from "../session/commands.ts";
 import { configured, failed, initialSession, rejected, replied, submitted, type Line, type Session } from "../session/session.ts";
 import { idle, type Loadable } from "./loadable.ts";
@@ -9,7 +9,9 @@ export type ChartChoice = {
 };
 
 export type DashboardData = {
+  settings: Loadable<SettingsInfo>;
   account: Loadable<Account>;
+  accountLoadedAt: number | undefined;
   bars: Loadable<BarsResponse>;
   orders: Loadable<OrderView>;
 };
@@ -30,7 +32,8 @@ export type Action =
   | { type: "configured"; input: string; overrides: Overrides; lines: string[] }
   | { type: "rejected"; input: string; error: unknown }
   | { type: "chartChosen"; chart: Partial<ChartChoice> }
-  | { type: "dashboardLoaded"; data: Partial<DashboardData> };
+  | { type: "dashboardLoaded"; data: Partial<DashboardData> }
+  | { type: "noticed"; text: string };
 
 export const initialState: AppState = {
   session: initialSession,
@@ -38,7 +41,7 @@ export const initialState: AppState = {
   busySince: undefined,
   history: [],
   chart: { symbol: "", timeframe: "1Day" },
-  data: { account: idle, bars: idle, orders: idle },
+  data: { settings: idle, account: idle, accountLoadedAt: undefined, bars: idle, orders: idle },
 };
 
 export function reduce(state: AppState, action: Action): AppState {
@@ -67,6 +70,8 @@ export function reduce(state: AppState, action: Action): AppState {
       return { ...state, chart: { ...state.chart, ...action.chart } };
     case "dashboardLoaded":
       return { ...state, data: { ...state.data, ...action.data } };
+    case "noticed":
+      return { ...state, log: [...state.log, { kind: "notice", text: action.text }] };
   }
 }
 

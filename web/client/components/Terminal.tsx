@@ -27,7 +27,7 @@ export function Terminal({ log, busy, onInput }: Props) {
     onInput(input);
   };
   return (
-    <main id="terminal" class="panel">
+    <div id="terminal">
       <pre class="banner">$ dari</pre>
       <section id="log">
         {log.map((line, index) => (
@@ -49,6 +49,6 @@ export function Terminal({ log, busy, onInput }: Props) {
           onInput={(event) => setDraft(event.currentTarget.value)}
         />
       </form>
-    </main>
+    </div>
   );
 }

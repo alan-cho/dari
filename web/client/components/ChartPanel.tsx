@@ -11,10 +11,11 @@ type Props = {
   chart: ChartChoice;
   bars: Loadable<BarsResponse>;
   orders: Loadable<OrderView>;
+  visible: boolean;
   onChoose: (chart: Partial<ChartChoice>) => void;
 };
 
-export function ChartPanel({ chart, bars, orders, onChoose }: Props) {
+export function ChartPanel({ chart, bars, orders, visible, onChoose }: Props) {
   const [symbol, setSymbol] = useState(chart.symbol);
   const container = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLPreElement>(null);
@@ -32,6 +33,11 @@ export function ChartPanel({ chart, bars, orders, onChoose }: Props) {
     const markers = orders.status === "ok" ? fillMarkers(orders.value.orders, series.map((candle) => candle.time), toSeconds(bars.value.end)) : [];
     priceChart.current?.show(series, volumes(bars.value.bars), markers);
   }, [bars, orders]);
+  useEffect(() => {
+    if (visible) {
+      priceChart.current?.fit();
+    }
+  }, [visible]);
   const status = chartStatus(bars, orders);
   const submit = (event: Event) => {
     event.preventDefault();

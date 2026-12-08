@@ -3,7 +3,7 @@ import type { Overrides } from "./commands.ts";
 import { toolLines } from "./tools.ts";
 import { formatUsage, messageInput, total } from "./usage.ts";
 
-export type LineKind = "input" | "tool" | "reply" | "usage" | "error";
+export type LineKind = "input" | "tool" | "reply" | "usage" | "error" | "notice";
 
 export type Line = {
   kind: LineKind;

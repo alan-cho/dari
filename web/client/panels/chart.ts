@@ -21,6 +21,7 @@ import { palette } from "./palette.ts";
 export type PriceChart = {
   show(candles: Candle[], volumes: VolumeBar[], markers: FillMarker[]): void;
   clear(): void;
+  fit(): void;
 };
 
 export function createPriceChart(container: HTMLElement, readout: HTMLElement): PriceChart {
@@ -48,6 +49,7 @@ export function createPriceChart(container: HTMLElement, readout: HTMLElement): 
   chart.subscribeCrosshairMove((event) => showReadout(readout, event, prices, volume));
   return {
     show: (candles, volumes, markers) => show(chart, prices, volume, fills, candles, volumes, markers),
+    fit: () => chart.timeScale().fitContent(),
     clear: () => {
       prices.setData([]);
       volume.setData([]);

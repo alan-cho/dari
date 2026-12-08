@@ -1,5 +1,5 @@
 import type { BarsResponse, OrderView } from "../../shared/api.ts";
-import { getAccount, getBars, getOrders } from "../api/send.ts";
+import { getAccount, getBars, getOrders, getSettings } from "../api/send.ts";
 import type { ChartChoice, DashboardData } from "./app.ts";
 import { idle, loaded, loadFailed, type Loadable } from "./loadable.ts";
 
@@ -10,9 +10,17 @@ export type StatusLine = {
 
 export async function loadAccount(): Promise<Partial<DashboardData>> {
   try {
-    return { account: loaded(await getAccount()) };
+    return { account: loaded(await getAccount()), accountLoadedAt: Date.now() };
   } catch (error) {
-    return { account: loadFailed(error) };
+    return { account: loadFailed(error), accountLoadedAt: undefined };
+  }
+}
+
+export async function loadSettingsInfo(): Promise<Partial<DashboardData>> {
+  try {
+    return { settings: loaded(await getSettings()) };
+  } catch (error) {
+    return { settings: loadFailed(error) };
   }
 }
 
