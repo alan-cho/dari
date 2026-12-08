@@ -17,7 +17,7 @@ Turn the web terminal into a dashboard that shows, beside the chat, a price char
 - Authentication: the server and web stay local (plans 004, 005)
 - Changes to the CLI beyond rendering any new tool as a `name {json}` line, as it does today
 - Wiring `BUILDING_STRATEGIES.md` into the system prompt (left out by plan 008; still a separate plan)
-- Strategy reports: a `save_report` tool, a report store, and a Strategies panel. They move to a later plan (015), which must first decide how a strategy reaches the UI
+- Strategy reports: a `save_report` tool, a report store, and a Strategies panel. They move to a later plan (016), which must first decide how a strategy reaches the UI
 - Any new tool or change to what the model sees: this plan only reads what the harness already records
 
 ## Context
@@ -72,7 +72,7 @@ Turn the web terminal into a dashboard that shows, beside the chat, a price char
 ### Web
 
 - **Proxy.** `forward` sends the request's own path and query string to the Go server. Bun routes the new paths.
-- **Layout.** A CSS grid with three panels: chart (top left, largest), terminal (bottom left), account and orders (right column). Same dark terminal palette. One column below 1100px. The grid leaves room for a Strategies panel in plan 015.
+- **Layout.** A CSS grid with three panels: chart (top left, largest), terminal (bottom left), account and orders (right column). Same dark terminal palette. One column below 1100px. The grid leaves room for a Strategies panel in plan 016.
 - **Chart.** TradingView `lightweight-charts` (Apache 2.0, about 45 KB, canvas): candlesticks, a volume histogram, and an arrow for each filled or partly filled order at the bar containing its fill time, labelled with quantity and fill price: buy below, sell above. Open, cancelled, expired, and rejected orders get no arrow and appear only in the orders list with their status. If `GET /orders` fails, the candles still draw and the error shows above the chart. A symbol and timeframe field above the chart; the chart also follows the symbol of the latest `bars` or `place_order` call.
 - **Account panel.** Cash, equity, buying power, positions, open orders, and market clock, then the orders for the chart's symbol with status, submit and fill times, fill price, and who placed them (model tag, or outside the agent).
 - **Code shape.** Pure transforms (bars → candles, filled orders → markers, messages → chart symbol) in `web/client/market/` return plain types; only `web/client/panels/` imports `lightweight-charts`. Tests are `*.test.ts` run by `bun test`, typechecked by a separate `web/client/tsconfig.test.json` with `"types": ["bun"]`, and excluded from the client project. `make check` runs both.
@@ -87,13 +87,13 @@ Turn the web terminal into a dashboard that shows, beside the chat, a price char
 
 ## Accepted Decisions
 
-- 2026-12-04 - ~~The new object is called a strategy report (`report` in code and routes).~~ Superseded: strategy reports move to plan 015, which keeps this naming rule because `agent.Strategy` already means `single`/`plan`.
+- 2026-12-04 - ~~The new object is called a strategy report (`report` in code and routes).~~ Superseded: strategy reports move to plan 016, which keeps this naming rule because `agent.Strategy` already means `single`/`plan`.
 - 2026-12-04 - The chart's bars come from the broker through the `bars` tool's parsers, not from workspace CSVs: the broker is the source of truth, and the model can edit its workspace.
 - 2026-12-04 - Panels refresh after every reply, failed or not, and on demand; no streaming: keeps plan 004's stateless request and response, and a failed turn may still have placed an order.
-- 2026-12-04 - ~~Saved reports are versioned and stored outside the model workspace.~~ Superseded: moved to plan 015.
+- 2026-12-04 - ~~Saved reports are versioned and stored outside the model workspace.~~ Superseded: moved to plan 016.
 - 2026-12-04 - Order log entries record the broker, and the orders route shows only the current broker's entries: fixture and paper orders never mix in one view.
 - 2026-12-04 - Broker failures in the read routes get their own client-fixable code, `BROKER_REQUEST`: `API_REQUEST` means the model failed, and the user needs the cause to fix a symbol or timeframe.
-- 2026-12-04 - Split: this plan covers the chart, account, and orders; strategy reports, the `save_report` tool, and the Strategies panel move to plan 015: chosen by the user, so the dashboard ships without deciding how strategies reach the UI or overriding plan 011's tool rule.
+- 2026-12-04 - Split: this plan covers the chart, account, and orders; strategy reports, the `save_report` tool, and the Strategies panel move to plan 016: chosen by the user, so the dashboard ships without deciding how strategies reach the UI or overriding plan 011's tool rule.
 - 2026-12-04 - The chart uses TradingView `lightweight-charts`: chosen by the user; it is a chart library, not the UI framework plan 005 ruled out, and has candles, volume, and markers built in.
 - 2026-12-04 - The dashboard has three panels: price chart with orders, account and orders, and the chat terminal: chosen by the user.
 - 2026-12-04 - Chart arrows show actual fills from the broker's order history, not the agent's requests from the order log: chosen by the user; an order queued after hours that expires, or fills the next day at another price, must not look like a trade at the request time.
@@ -103,34 +103,34 @@ Turn the web terminal into a dashboard that shows, beside the chat, a price char
 
 | # | Risk | Severity | Status | Response |
 | - | ---- | -------- | ------ | -------- |
-| 1 | "Display trading strategies" has no object behind it: the harness has no strategy record, so the panel has nothing to show unless the agent produces one in a known shape. | BLOCKING | MITIGATED | Moved to plan 015 with `save_report`. |
+| 1 | "Display trading strategies" has no object behind it: the harness has no strategy record, so the panel has nothing to show unless the agent produces one in a known shape. | BLOCKING | MITIGATED | Moved to plan 016 with `save_report`. |
 | 2 | A chart library is a new dependency, and plan 005 rejected UI libraries. | BLOCKING | MITIGATED | The user chose `lightweight-charts`, a chart library rather than a UI framework. |
 | 3 | Which panels the user means by "more comprehensive" is not stated. | BLOCKING | MITIGATED | The user chose chart with orders, account and orders, and the terminal. |
-| 4 | `agent.Strategy` and "trading strategy" share a word, so routes and code would be ambiguous. | MINOR | MITIGATED | Moved to plan 015, which names the object a strategy report. |
+| 4 | `agent.Strategy` and "trading strategy" share a word, so routes and code would be ambiguous. | MINOR | MITIGATED | Moved to plan 016, which names the object a strategy report. |
 | 5 | A partial last line in the order log fails the whole read, as `parseOrderLog` does in eval. | MINOR | MITIGATED | The route uses a lenient reader that skips and counts bad lines. |
-| 6 | `save_report`'s `equity_csv` names `../../.env` or a huge file. | BLOCKING | MITIGATED | Moved to plan 015 with `save_report`. |
-| 7 | The model edits the workspace CSV after saving, and the report changes under the user. | MINOR | MITIGATED | Moved to plan 015 with `save_report`. |
+| 6 | `save_report`'s `equity_csv` names `../../.env` or a huge file. | BLOCKING | MITIGATED | Moved to plan 016 with `save_report`. |
+| 7 | The model edits the workspace CSV after saving, and the report changes under the user. | MINOR | MITIGATED | Moved to plan 016 with `save_report`. |
 | 8 | Adding a default tool changes existing eval scores. | MINOR | MITIGATED | No new tool in this plan, so the model's prompt is unchanged. |
 | 9 | The new web transforms have no tests; `make check` only typechecks. | MINOR | MITIGATED | `bun test` added to `make check`. |
 | 10 | With no broker, the chart and account panels fail on every load. | MINOR | MITIGATED | `TOOL_UNAVAILABLE` renders as a message; other panels work. |
 | 11 | Order log entries record the order at submission; Alpaca market orders show `accepted` with no fill price, so markers cannot sit at a fill price. | MINOR | MITIGATED | Superseded by risk 22: arrows come from broker fills. |
-| 12 | `llama3.2:3b` will rarely call `save_report` with good content, so the strategies panel stays empty in practice. | MINOR | MITIGATED | Moved to plan 015 with `save_report`. |
+| 12 | `llama3.2:3b` will rarely call `save_report` with good content, so the strategies panel stays empty in practice. | MINOR | MITIGATED | Moved to plan 016 with `save_report`. |
 | 13 | The Bun proxy fetches a fixed path, so `?symbol=` is dropped. | BLOCKING | MITIGATED | `forward` sends the request's own path and query. |
 | 14 | Broker and query errors become `INTERNAL` 500, or `API_REQUEST` ("request to the model failed"), with no cause shown. | BLOCKING | MITIGATED | New client-fixable `BROKER_REQUEST` (502); query errors are `BAD_REQUEST`. |
 | 15 | `*.test.ts` files importing `bun:test` fail the client typecheck (`"types": []`). | BLOCKING | MITIGATED | Separate `tsconfig.test.json`; tests excluded from the client project. |
-| 16 | `GET /reports/..%2F..%2Fx` reaches the disk, because `ServeMux` decodes `%2F` in a wildcard. | BLOCKING | MITIGATED | Moved to plan 015 with `save_report`. |
-| 17 | A name like "SMA Crossover (20/50)" fails a lowercase-only id rule. | MINOR | MITIGATED | Moved to plan 015 with `save_report`. |
+| 16 | `GET /reports/..%2F..%2Fx` reaches the disk, because `ServeMux` decodes `%2F` in a wildcard. | BLOCKING | MITIGATED | Moved to plan 016 with `save_report`. |
+| 17 | A name like "SMA Crossover (20/50)" fails a lowercase-only id rule. | MINOR | MITIGATED | Moved to plan 016 with `save_report`. |
 | 18 | `1Min` with a one-year default range truncates at the oldest 10000 rows, so the chart shows weeks from a year ago. | MINOR | MITIGATED | `defaultLookback(timeframe)` picks a range that fits. |
 | 19 | Fixture orders written to the default log mix with paper orders. | MINOR | MITIGATED | Entries record `broker`; the route shows only the current broker's. |
 | 20 | A filter on the order's symbol drops rejected entries (no order), and a cancelled buy draws as a second buy. | MINOR | MITIGATED | Rejected entries match on the input symbol and are listed without an arrow; cancels have no fill and get no arrow. |
-| 21 | One unparseable metric (`"-15%"`, `"1.2 (annualized)"`) fails the whole `save_report` call, and units differ across reports. | MINOR | MITIGATED | Moved to plan 015 with `save_report`. |
+| 21 | One unparseable metric (`"-15%"`, `"1.2 (annualized)"`) fails the whole `save_report` call, and units differ across reports. | MINOR | MITIGATED | Moved to plan 016 with `save_report`. |
 | 22 | Markers and the orders list show submissions as trades: an expired or unfilled order still draws as a buy or sell. Fixture order times (wall clock, 2026-12) fall after the fixture's last bar, so no marker appears. | BLOCKING | MITIGATED | The user chose actual fills: `Broker.Orders` returns fill times and prices; the fixture stamps them with its clock, so fixture fills land on its last bar. |
-| 23 | The task 6 eval reran the market suite, whose tool list excludes `save_report`, so it measured nothing this plan changes. | MINOR | MITIGATED | No change reaches the model in this plan, so no eval is run; plan 015 measures `save_report`. |
-| 24 | `strategy=plan` would save drafts from its planning pass. | MINOR | MITIGATED | Moved to plan 015 with `save_report`. |
+| 23 | The task 6 eval reran the market suite, whose tool list excludes `save_report`, so it measured nothing this plan changes. | MINOR | MITIGATED | No change reaches the model in this plan, so no eval is run; plan 016 measures `save_report`. |
+| 24 | `strategy=plan` would save drafts from its planning pass. | MINOR | MITIGATED | Moved to plan 016 with `save_report`. |
 | 25 | Panels stay stale when a turn fails after an order or report was saved. | MINOR | MITIGATED | Panels refresh after failed replies too. |
 | 26 | Transforms returning `lightweight-charts` types would make task 4 depend on task 5's dependency. | MINOR | MITIGATED | Transforms return plain types; only panels import the library. |
 | 27 | No task covers handing the broker, order log, and report dir to the server's handler. | MINOR | MITIGATED | `server.Reads{Broker, OrderLog}` is built in `cmd/server`; covered in task 2. |
-| 28 | Version files named by second-precision RFC 3339 sort by `tool_use_id` within a second. | MINOR | MITIGATED | Moved to plan 015 with `save_report`. |
+| 28 | Version files named by second-precision RFC 3339 sort by `tool_use_id` within a second. | MINOR | MITIGATED | Moved to plan 016 with `save_report`. |
 
 | 29 | Orders placed by hand in the Alpaca dashboard, or by an older harness, show up in the history with no log entry. | MINOR | MITIGATED | They are drawn and marked as placed outside the agent. |
 | 30 | Adding fill times to `market.Order` would change `place_order` and `account` results, and so the model's prompt. | MINOR | MITIGATED | Times live in `market.OrderRecord`, returned only by `Broker.Orders`. |
