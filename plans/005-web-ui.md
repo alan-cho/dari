@@ -54,7 +54,7 @@ Add a local, terminal-styled web page that chats with the agent through the plan
 
 - [2026-11-28] - The web UI lives in this repo under `web/`: `Go convention for web assets, and it matches make run:web`
 - [2026-11-28] - Bun is the toolchain: `runs TS and serves HTML with hot reload in one binary, with no Node, npm, Vite or tsc`
-- [2026-11-28] - Vanilla TS with no UI library: `the page is one input and one scrolling log, and every DOM update stays explicit`
+- [2026-11-28] - ~~Vanilla TS with no UI library: `the page is one input and one scrolling log, and every DOM update stays explicit`~~ Superseded 2026-12-07 by plan 015: the web client adopts Preact once it grows into a tabbed dashboard.
 - [2026-11-28] - Bun proxies /messages to the Go server: `same-origin in the browser, so the Go server has no browser-only CORS code`
 - [2026-11-28] - Terminal-styled page that prints the CLI's usage line: `the web and CLI clients look and count the same`
 - [2026-11-28] - `WEB_URL` is required and has no default: `follows the plan 004 decision on explicit configuration`
