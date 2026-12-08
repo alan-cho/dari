@@ -3,14 +3,15 @@ import { Terminal } from "./Terminal.tsx";
 
 type Props = {
   log: Line[];
-  busy: boolean;
+  busySince: number | undefined;
+  history: string[];
   collapsed: boolean;
   unread: boolean;
   onToggle: () => void;
   onInput: (input: string) => void;
 };
 
-export function ChatPanel({ log, busy, collapsed, unread, onToggle, onInput }: Props) {
+export function ChatPanel({ log, busySince, history, collapsed, unread, onToggle, onInput }: Props) {
   if (collapsed) {
     return (
       <section id="chat" class="panel collapsed">
@@ -28,7 +29,7 @@ export function ChatPanel({ log, busy, collapsed, unread, onToggle, onInput }: P
           ›
         </button>
       </div>
-      <Terminal log={log} busy={busy} onInput={onInput} />
+      <Terminal log={log} busySince={busySince} history={history} onInput={onInput} />
     </section>
   );
 }

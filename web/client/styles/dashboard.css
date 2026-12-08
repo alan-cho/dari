@@ -276,3 +276,118 @@ button:hover {
     border-top: 1px solid var(--border);
   }
 }
+
+#prompt {
+  align-items: flex-start;
+  padding-top: 4px;
+}
+
+#prompt textarea {
+  resize: none;
+  line-height: 1.5;
+}
+
+#prompt button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tool-card {
+  margin: 2px 0;
+  color: var(--muted);
+}
+
+.tool-card summary {
+  cursor: pointer;
+  list-style: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tool-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.tool-card summary::before {
+  content: "▸ ";
+}
+
+.tool-card[open] summary::before {
+  content: "▾ ";
+}
+
+.tool-card.failed summary {
+  color: var(--error);
+}
+
+.tool-card .tool-name {
+  color: var(--foreground);
+}
+
+.tool-detail {
+  margin: 4px 0 8px 2ch;
+}
+
+.tool-detail pre,
+.markdown pre {
+  max-height: 260px;
+  overflow: auto;
+  margin: 2px 0 6px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: #161b22;
+}
+
+.markdown {
+  margin: 4px 0;
+  white-space: normal;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 4px 0;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 3ch;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  margin: 8px 0 4px;
+  font-size: inherit;
+}
+
+.markdown code {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #161b22;
+}
+
+.markdown pre code {
+  padding: 0;
+}
+
+.markdown table {
+  border-collapse: collapse;
+  margin: 4px 0;
+}
+
+.markdown th,
+.markdown td {
+  padding: 2px 12px 2px 0;
+  text-align: left;
+}
+
+.markdown th {
+  color: var(--muted);
+  font-weight: normal;
+  border-bottom: 1px solid var(--border);
+}
+
+.markdown a {
+  color: var(--accent);
+}

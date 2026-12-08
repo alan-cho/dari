@@ -95,7 +95,8 @@ export function App() {
         chat={
           <ChatPanel
             log={state.log}
-            busy={state.busySince !== undefined}
+            busySince={state.busySince}
+            history={state.history}
             collapsed={layout.chatCollapsed}
             unread={layout.chatCollapsed && state.log.length > seen}
             onToggle={() => setLayout({ ...layout, chatCollapsed: !layout.chatCollapsed }, true)}

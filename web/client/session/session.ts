@@ -1,14 +1,11 @@
 import type { Message, SendRequest, SendResponse } from "../../shared/api.ts";
 import type { Overrides } from "./commands.ts";
-import { toolLines } from "./tools.ts";
+import { toolCards, type ToolCard } from "./tools.ts";
 import { formatUsage, messageInput, total } from "./usage.ts";
 
-export type LineKind = "input" | "tool" | "reply" | "usage" | "error" | "notice";
+export type LineKind = "input" | "reply" | "usage" | "error" | "notice";
 
-export type Line = {
-  kind: LineKind;
-  text: string;
-};
+export type Line = { kind: LineKind; text: string } | { kind: "tool"; card: ToolCard };
 
 export type Session = {
   transcript: Message[];
@@ -42,7 +39,7 @@ export function replied(session: Session, response: SendResponse): Transition {
   return {
     session: { ...session, transcript: response.messages, previousTotal: total(response.usage) },
     lines: [
-      ...toolLines(response.messages.slice(session.transcript.length)).map((text): Line => ({ kind: "tool", text })),
+      ...toolCards(response.messages.slice(session.transcript.length)).map((card): Line => ({ kind: "tool", card })),
       { kind: "reply", text: response.reply },
       { kind: "usage", text: usage },
     ],

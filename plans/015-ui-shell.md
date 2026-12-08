@@ -108,7 +108,7 @@ Rebuild the web client on Preact as a tabbed app with a status header, resizable
   - Replies render with `marked` (`breaks: true`, `gfm: true`), so single line breaks stay breaks as they did in `<pre>`. The result passes through `DOMPurify.sanitize` with `img` forbidden, and a hook gives every link `target="_blank" rel="noopener noreferrer"`. User input and tool output stay plain text.
   - Forbidding images stops a reply from making the browser fetch a URL that could carry account data. A link opening in a new tab keeps the chat, which does not survive navigation.
   - If rendering throws, the reply shows as plain text. Code blocks keep the monospace font; tables use the panel's table style.
-  - `renderMarkdown` is tested under `bun test` with happy-dom's global registrator, which provides the DOM DOMPurify needs:
+  - `renderMarkdown` is built by `createMarkdownRenderer(purifier)`. The browser passes the default DOMPurify, and `bun test` passes a DOMPurify bound to a `jsdom` window. Under test:
     - a reply with `<script>`, an `onerror` handler, `<img>`, and `javascript:` links comes out without them;
     - single line breaks become `<br>`;
     - links get the new-tab attributes.
@@ -152,12 +152,13 @@ Rebuild the web client on Preact as a tabbed app with a status header, resizable
 - 2026-12-07 - Images are removed from rendered replies, and links open in a new tab: a reply cannot make the browser fetch a URL carrying data, and following a link does not lose the chat.
 - 2026-12-07 - Tool card tests read a golden file the Go tools generate: the TypeScript summaries break visibly when a tool's output changes.
 - 2026-12-07 - The settings form follows `/set` semantics: an edited field is an override even at its default value, and unavailable tools are kept until unchecked.
+- 2026-12-07 - The markdown tests use `jsdom`, not happy-dom: under happy-dom, DOMPurify 3.5.1 returned the input unchanged (scripts and handlers kept), so a happy-dom test would have passed on an unsanitized page. jsdom is the environment DOMPurify supports outside browsers.
 
 ## Risks
 
 | # | Risk | Severity | Status | Response |
 | - | ---- | -------- | ------ | -------- |
-| 1 | A model reply carrying `<img onerror>`, `<script>`, or `javascript:` links runs in the page once replies render as HTML. | BLOCKING | MITIGATED | `DOMPurify.sanitize` with `img` forbidden; a `bun test` with happy-dom proves the dangerous parts are removed. |
+| 1 | A model reply carrying `<img onerror>`, `<script>`, or `javascript:` links runs in the page once replies render as HTML. | BLOCKING | MITIGATED | `DOMPurify.sanitize` with `img` forbidden; a `bun test` with jsdom proves the dangerous parts are removed, and the bundled renderer was run in Chrome against the same payload. |
 | 2 | The rebuild breaks behavior the user relies on: the usage line, error lines, `/` commands, refresh after every reply, the chart following the agent's symbol, the no-broker messages. | BLOCKING | MITIGATED | Task 2 is behavior-only, with reducer tests and a browser checklist of those behaviors. |
 | 3 | Bun's HTML bundler does not apply `jsxImportSource` from the client tsconfig. | MINOR | MITIGATED | Checked with Bun 1.4.5 and `tsc` 7.0.2; task 2 confirms it under `client/tsconfig.json`. |
 | 4 | A chart created or loaded in a hidden tab keeps a 0-width fit. | MINOR | MITIGATED | `fitContent()` runs when the Trade tab is shown; task 3 checks a reload on `#account`. |
@@ -180,6 +181,6 @@ Rebuild the web client on Preact as a tabbed app with a status header, resizable
 | 1 | Add `plans/015-ui-shell.md`; mark plan 005's vanilla-TS decision superseded; retitle plan 016 as the chart plan, noting its redesign on the shell; renumber strategy reports to 018 in plan 014 on PR #13's branch | YES |
 | 2 | Add `preact` and `bun.lock`; tsconfig JSX; `storage.ts`; app reducer with the log, busy, and history state; rebuild today's page as components with the same behavior. Tests: reducer (reply keeps overrides set mid-turn, errors keep state, commands while busy), storage fallback. Browser checklist: usage line, error lines, `/` commands, refresh after replies, chart follow, no-broker messages | YES |
 | 3 | Tabs with hash route, header with `marketState`, resizable and collapsible chat with persisted layout, chart re-fit on show. Tests: `clampWidth`, `parseLayout`, `marketState`. Browser check at wide and narrow widths, and a reload on `#account` | YES |
-| 4 | Golden-file Go test of tool results; tool cards; `marked`, `dompurify`, and happy-dom (dev) with `renderMarkdown`; multi-line input with history; working indicator. Tests: `toolCards` against the golden file, `renderMarkdown` sanitizing, line breaks, and links; history | NO |
+| 4 | Golden-file Go test of tool results; tool cards; `marked`, `dompurify`, and `jsdom` (dev) with `renderMarkdown`; multi-line input with history; working indicator. Tests: `toolCards` against the golden file, `renderMarkdown` sanitizing, line breaks, and links; history | YES |
 | 5 | Settings panel. Tests: `formOverrides` (default-valued edits kept, reset removes, unavailable tools kept). Browser check: apply, server error at the top, reset, agreement with `/set` | NO |
 | 6 | README: the tabs, the chat, and the settings panel | NO |
