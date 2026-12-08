@@ -1,0 +1,68 @@
+import type { BarsResponse, OrderView } from "../../shared/api.ts";
+import { getAccount, getBars, getOrders } from "../api/send.ts";
+import type { ChartChoice, DashboardData } from "./app.ts";
+import { idle, loaded, loadFailed, type Loadable } from "./loadable.ts";
+
+export type StatusLine = {
+  text: string;
+  kind: "muted" | "error";
+};
+
+export async function loadAccount(): Promise<Partial<DashboardData>> {
+  try {
+    return { account: loaded(await getAccount()) };
+  } catch (error) {
+    return { account: loadFailed(error) };
+  }
+}
+
+export async function loadChart(chart: ChartChoice): Promise<Partial<DashboardData>> {
+  if (chart.symbol === "") {
+    return { bars: idle, orders: await loadOrders(undefined, undefined) };
+  }
+  let bars: BarsResponse;
+  try {
+    bars = await getBars(chart.symbol, chart.timeframe);
+  } catch (error) {
+    return { bars: loadFailed(error), orders: await loadOrders(chart.symbol, undefined) };
+  }
+  return { bars: loaded(bars), orders: await loadOrders(chart.symbol, bars.start) };
+}
+
+async function loadOrders(symbol: string | undefined, since: string | undefined): Promise<Loadable<OrderView>> {
+  try {
+    return loaded(await getOrders(symbol, since));
+  } catch (error) {
+    return loadFailed(error);
+  }
+}
+
+export function chartStatus(bars: Loadable<BarsResponse>, orders: Loadable<OrderView>): StatusLine {
+  switch (bars.status) {
+    case "idle":
+      return { text: "enter a symbol to chart it", kind: "muted" };
+    case "error":
+      return { text: bars.message, kind: "error" };
+    case "ok": {
+      const notes = [`${bars.value.symbol} ${bars.value.timeframe}, ${bars.value.bars.length} bars`];
+      if (bars.value.truncated) {
+        notes.push("truncated at the row limit");
+      }
+      if (orders.status === "error") {
+        notes.push("orders unavailable, no fills drawn");
+      }
+      return { text: notes.join(" · "), kind: "muted" };
+    }
+  }
+}
+
+export function orderNotes(view: OrderView): string[] {
+  const notes: string[] = [];
+  if (view.truncated) {
+    notes.push("only the latest 500 orders are shown");
+  }
+  if (view.skipped > 0) {
+    notes.push(`${view.skipped} unreadable order log lines skipped`);
+  }
+  return notes;
+}

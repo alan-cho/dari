@@ -1,8 +1,18 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ESNext", "DOM"],
-    "types": ["bun"]
+    "lib": [
+      "ESNext",
+      "DOM"
+    ],
+    "types": [
+      "bun"
+    ],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
   },
-  "include": ["**/*.test.ts", "../shared/**/*.ts"]
+  "include": [
+    "**/*.test.ts",
+    "../shared/**/*.ts"
+  ]
 }
