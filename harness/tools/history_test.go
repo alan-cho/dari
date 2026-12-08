@@ -98,6 +98,12 @@ func TestParseChartRequest(t *testing.T) {
 		{"keeps an explicit start", ChartQuery{Symbol: "AAPL", Timeframe: "1Min", Start: "2026-05-01"}, time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC), false},
 		{"rejects a bad symbol", ChartQuery{Symbol: "../x"}, time.Time{}, true},
 		{"rejects an unknown timeframe", ChartQuery{Symbol: "AAPL", Timeframe: "2Day"}, time.Time{}, true},
+		{"counts days back from the broker clock", ChartQuery{Symbol: "AAPL", Timeframe: "5Min", Days: "5"}, now.AddDate(0, 0, -5), false},
+		{"accepts the longest range", ChartQuery{Symbol: "AAPL", Days: "3660"}, now.AddDate(0, 0, -3660), false},
+		{"rejects days with a start", ChartQuery{Symbol: "AAPL", Days: "5", Start: "2026-05-01"}, time.Time{}, true},
+		{"rejects zero days", ChartQuery{Symbol: "AAPL", Days: "0"}, time.Time{}, true},
+		{"rejects days past the limit", ChartQuery{Symbol: "AAPL", Days: "3661"}, time.Time{}, true},
+		{"rejects days that are not a number", ChartQuery{Symbol: "AAPL", Days: "5d"}, time.Time{}, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

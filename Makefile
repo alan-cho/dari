@@ -43,7 +43,7 @@ MARKET_FIXTURE := $(CURDIR)/evals/suites/market/fixture
 
 run\:eval\:market:
 	@workspace=$$(mktemp -d); \
-	case ",$(MARKET_TOOLS)," in *,bars,*) ;; *) mkdir -p $$workspace/data && cp $(MARKET_FIXTURE)/bars/*.csv $$workspace/data/ ;; esac; \
+	case ",$(MARKET_TOOLS)," in *,bars,*) ;; *) mkdir -p $$workspace/data && cp $(MARKET_FIXTURE)/bars/*_1Day.csv $$workspace/data/ ;; esac; \
 	orders=$(CURDIR)/$(LOG_DIR)/market-eval-$$(date +%Y%m%d-%H%M%S).orders.jsonl; \
 	$(MAKE) --no-print-directory run:eval \
 		SERVER_FLAGS="-fixture $(MARKET_FIXTURE) -model-workspace $$workspace -order-log $$orders" \

@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ const (
 	alpacaTradingURL   = "https://paper-api.alpaca.markets"
 	alpacaDataURL      = "https://data.alpaca.markets"
 	alpacaTimeout      = 30 * time.Second
+	otcExchange        = "OTC"
 	alpacaMaxPageRows  = 10000
 	sipDelay           = 16 * time.Minute
 	alpacaKeyHeader    = "APCA-API-KEY-ID"
@@ -110,6 +112,33 @@ type alpacaOrderRequest struct {
 	LimitPrice    string `json:"limit_price,omitempty"`
 	TimeInForce   string `json:"time_in_force"`
 	ClientOrderID string `json:"client_order_id"`
+}
+
+type alpacaAsset struct {
+	Symbol   string `json:"symbol"`
+	Name     string `json:"name"`
+	Exchange string `json:"exchange"`
+	Tradable bool   `json:"tradable"`
+}
+
+func (a *Alpaca) Assets(ctx context.Context) ([]Asset, error) {
+	query := url.Values{"status": {"active"}, "asset_class": {"us_equity"}}
+	var raw []alpacaAsset
+	if err := a.call(ctx, http.MethodGet, a.tradingURL+"/v2/assets?"+query.Encode(), nil, &raw); err != nil {
+		return nil, err
+	}
+	return listedAssets(raw), nil
+}
+
+func listedAssets(raw []alpacaAsset) []Asset {
+	assets := make([]Asset, 0, len(raw))
+	for _, asset := range raw {
+		if asset.Tradable && asset.Exchange != otcExchange && ValidSymbol(asset.Symbol) {
+			assets = append(assets, Asset{Symbol: asset.Symbol, Name: asset.Name, Exchange: asset.Exchange})
+		}
+	}
+	slices.SortFunc(assets, func(left, right Asset) int { return strings.Compare(left.Symbol, right.Symbol) })
+	return assets
 }
 
 func (a *Alpaca) Clock(ctx context.Context) (Clock, error) {

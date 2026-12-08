@@ -139,7 +139,14 @@ type Account struct {
 	Clock       Clock      `json:"clock"`
 }
 
+type Asset struct {
+	Symbol   string `json:"symbol"`
+	Name     string `json:"name"`
+	Exchange string `json:"exchange"`
+}
+
 type Broker interface {
+	Assets(ctx context.Context) ([]Asset, error)
 	Clock(ctx context.Context) (Clock, error)
 	Bars(ctx context.Context, request BarsRequest) (Bars, error)
 	Quote(ctx context.Context, symbol string) (Quote, error)

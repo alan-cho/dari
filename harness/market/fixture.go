@@ -11,6 +11,8 @@ import (
 	"time"
 )
 
+const FixtureExchange = "FIXTURE"
+
 var (
 	ErrUnknownSymbol     = errors.New("unknown symbol")
 	ErrNoData            = errors.New("no data for this timeframe")
@@ -51,6 +53,18 @@ func (f *Fixture) Reset() {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	f.ledger = openingLedger(f.data)
+}
+
+func (f *Fixture) Assets(_ context.Context) ([]Asset, error) {
+	return fixtureAssets(f.data), nil
+}
+
+func fixtureAssets(data FixtureData) []Asset {
+	assets := make([]Asset, 0, len(data.Bars))
+	for _, symbol := range slices.Sorted(maps.Keys(data.Bars)) {
+		assets = append(assets, Asset{Symbol: symbol, Name: symbol, Exchange: FixtureExchange})
+	}
+	return assets
 }
 
 func (f *Fixture) Clock(_ context.Context) (Clock, error) {

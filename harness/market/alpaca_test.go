@@ -241,3 +241,29 @@ func TestAlpacaOrdersRejectsABadTime(t *testing.T) {
 		t.Fatal("expected an error for an unparseable submitted_at")
 	}
 }
+
+func TestAlpacaAssetsKeepsTradableListedSymbols(t *testing.T) {
+	listing := `[
+		{"symbol":"MSFT","name":"Microsoft","exchange":"NASDAQ","tradable":true},
+		{"symbol":"HALT","name":"Halted","exchange":"NYSE","tradable":false},
+		{"symbol":"RYCEY","name":"Rolls-Royce","exchange":"OTC","tradable":true},
+		{"symbol":"BRK/B","name":"Bad symbol","exchange":"NYSE","tradable":true},
+		{"symbol":"AAPL","name":"Apple","exchange":"NASDAQ","tradable":true},
+		{"symbol":"RLJ.PRA","name":"RLJ preferred","exchange":"NYSE","tradable":true}
+	]`
+	alpaca, calls := alpacaServer(t, map[string]func(*http.Request) (int, string){"GET /v2/assets": fixed(200, listing)})
+	assets, err := alpaca.Assets(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var symbols []string
+	for _, asset := range assets {
+		symbols = append(symbols, asset.Symbol)
+	}
+	if strings.Join(symbols, ",") != "AAPL,MSFT,RLJ.PRA" || assets[0].Name != "Apple" || assets[0].Exchange != "NASDAQ" {
+		t.Fatalf("assets = %+v", assets)
+	}
+	if query := (*calls)[0].query; !strings.Contains(query, "status=active") || !strings.Contains(query, "asset_class=us_equity") {
+		t.Fatalf("query = %s", query)
+	}
+}

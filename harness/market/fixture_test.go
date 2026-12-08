@@ -301,3 +301,11 @@ func TestOrderHistoryStampsTheFixtureClock(t *testing.T) {
 		t.Fatalf("queued = %+v", queued)
 	}
 }
+
+func TestFixtureAssetsListsItsSymbolsInOrder(t *testing.T) {
+	data := FixtureData{Bars: map[string]map[Timeframe][]Bar{"BOLT": {}, "ACME": {}}}
+	assets := fixtureAssets(data)
+	if len(assets) != 2 || assets[0] != (Asset{Symbol: "ACME", Name: "ACME", Exchange: FixtureExchange}) || assets[1].Symbol != "BOLT" {
+		t.Fatalf("assets = %+v", assets)
+	}
+}

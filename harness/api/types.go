@@ -87,6 +87,12 @@ type ErrorResponse struct {
 	Detail      string       `json:"detail,omitempty"`
 }
 
+type AssetsResponse struct {
+	Assets    []market.Asset `json:"assets"`
+	FetchedAt time.Time      `json:"fetched_at"`
+	Stale     bool           `json:"stale"`
+}
+
 type BarsResponse struct {
 	Symbol    string           `json:"symbol"`
 	Timeframe market.Timeframe `json:"timeframe"`

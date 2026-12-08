@@ -60,6 +60,8 @@ func TestReadRouteErrors(t *testing.T) {
 		{"bars without a broker", Reads{}, "/market/bars?symbol=ACME", http.StatusBadRequest, herrors.ToolUnavailable},
 		{"account without a broker", Reads{}, "/market/account", http.StatusBadRequest, herrors.ToolUnavailable},
 		{"orders without a broker", Reads{}, "/orders", http.StatusBadRequest, herrors.ToolUnavailable},
+		{"assets without a broker", Reads{}, "/market/assets", http.StatusBadRequest, herrors.ToolUnavailable},
+		{"bars with days and a start", fixtureReads(t), "/market/bars?symbol=ACME&days=5&start=2026-05-01", http.StatusBadRequest, herrors.BadRequest},
 		{"bars for a malformed symbol", fixtureReads(t), "/market/bars?symbol=../x", http.StatusBadRequest, herrors.BadRequest},
 		{"bars for a symbol the broker does not know", fixtureReads(t), "/market/bars?symbol=XYZ", http.StatusBadGateway, herrors.BrokerRequest},
 		{"orders with a malformed since", fixtureReads(t), "/orders?since=yesterday", http.StatusBadRequest, herrors.BadRequest},
@@ -95,5 +97,25 @@ func TestOrdersRouteJoinsTheLog(t *testing.T) {
 	}
 	if len(body.Rejected) != 1 || body.Skipped != 1 {
 		t.Fatalf("rejected = %+v, skipped = %d", body.Rejected, body.Skipped)
+	}
+}
+
+func TestBarsRouteCountsDaysFromTheBrokerClock(t *testing.T) {
+	var body api.BarsResponse
+	if status := get(t, fixtureReads(t), "/market/bars?symbol=ACME&days=2", &body); status != http.StatusOK {
+		t.Fatalf("status = %d", status)
+	}
+	if !body.Start.Equal(fixtureNow.AddDate(0, 0, -2)) || len(body.Bars) != 2 {
+		t.Fatalf("body = %+v", body)
+	}
+}
+
+func TestAssetsRouteListsTheBrokerSymbols(t *testing.T) {
+	var body api.AssetsResponse
+	if status := get(t, fixtureReads(t), "/market/assets", &body); status != http.StatusOK {
+		t.Fatalf("status = %d", status)
+	}
+	if len(body.Assets) != 1 || body.Assets[0].Symbol != "ACME" || body.Stale || body.FetchedAt.IsZero() {
+		t.Fatalf("body = %+v", body)
 	}
 }

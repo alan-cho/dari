@@ -17,6 +17,7 @@ const (
 	FixtureResetPath = "/fixture/reset"
 	SettingsPath     = "/settings"
 	MarketBarsPath   = "/market/bars"
+	MarketAssetsPath = "/market/assets"
 	AccountPath      = "/market/account"
 	OrdersPath       = "/orders"
 )

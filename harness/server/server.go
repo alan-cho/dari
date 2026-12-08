@@ -18,6 +18,8 @@ import (
 
 func NewHandler(client agent.Client, reads Reads) http.Handler {
 	mux := http.NewServeMux()
+	assets := &assetCache{}
+	mux.HandleFunc("GET "+api.MarketAssetsPath, readHandler(func(r *http.Request) (any, error) { return marketAssets(r.Context(), reads, assets) }))
 	mux.HandleFunc("GET "+api.MarketBarsPath, readHandler(func(r *http.Request) (any, error) { return chartBars(r.Context(), reads, r.URL.Query()) }))
 	mux.HandleFunc("GET "+api.AccountPath, readHandler(func(r *http.Request) (any, error) { return account(r.Context(), reads) }))
 	mux.HandleFunc("GET "+api.OrdersPath, readHandler(func(r *http.Request) (any, error) { return orders(r.Context(), reads, r.URL.Query()) }))

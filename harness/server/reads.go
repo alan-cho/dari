@@ -54,7 +54,7 @@ func chartBars(ctx context.Context, reads Reads, query url.Values) (api.BarsResp
 	if err != nil {
 		return api.BarsResponse{}, herrors.New(herrors.BrokerRequest, err)
 	}
-	chart := tools.ChartQuery{Symbol: query.Get("symbol"), Timeframe: query.Get("timeframe"), Start: query.Get("start"), End: query.Get("end")}
+	chart := tools.ChartQuery{Symbol: query.Get("symbol"), Timeframe: query.Get("timeframe"), Start: query.Get("start"), End: query.Get("end"), Days: query.Get("days")}
 	request, err := tools.ParseChartRequest(chart, clock.Now, reads.MaxBarRows)
 	if err != nil {
 		return api.BarsResponse{}, herrors.New(herrors.BadRequest, err)
