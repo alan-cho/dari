@@ -121,6 +121,10 @@ type alpacaAsset struct {
 	Tradable bool   `json:"tradable"`
 }
 
+func (a *Alpaca) Name() string {
+	return AlpacaBroker
+}
+
 func (a *Alpaca) Assets(ctx context.Context) ([]Asset, error) {
 	query := url.Values{"status": {"active"}, "asset_class": {"us_equity"}}
 	var raw []alpacaAsset

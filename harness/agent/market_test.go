@@ -11,6 +11,7 @@ import (
 
 	"dari/harness/api"
 	"dari/harness/market"
+	"dari/harness/market/markettest"
 	"dari/harness/tools"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -26,11 +27,11 @@ func marketToolConfig(t *testing.T) tools.Config {
 		{Time: now.AddDate(0, 0, -1), Open: 99, High: 101, Low: 98, Close: 100, Volume: 1000},
 		{Time: now, Open: 100, High: 103, Low: 99, Close: 102, Volume: 1200},
 	}
-	broker := market.NewFixture(market.FixtureData{
-		Clock: market.Clock{Now: now, IsOpen: true},
-		Cash:  10000,
-		Bars:  map[string]map[market.Timeframe][]market.Bar{"AAPL": {market.Day: bars}},
-	})
+	broker := &markettest.Broker{
+		MarketClock: market.Clock{Now: now, IsOpen: true},
+		Cash:        10000,
+		History:     map[string]map[market.Timeframe][]market.Bar{"AAPL": {market.Day: bars}},
+	}
 	return tools.Config{
 		Enabled:  []string{"bars", "place_order", "account"},
 		MaxTurns: 5,

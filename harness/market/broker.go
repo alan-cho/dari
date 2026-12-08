@@ -2,6 +2,7 @@ package market
 
 import (
 	"context"
+	"errors"
 	"time"
 )
 
@@ -139,6 +140,8 @@ type Account struct {
 	Clock       Clock      `json:"clock"`
 }
 
+var ErrUnknownSymbol = errors.New("unknown symbol")
+
 type Asset struct {
 	Symbol   string `json:"symbol"`
 	Name     string `json:"name"`
@@ -146,6 +149,7 @@ type Asset struct {
 }
 
 type Broker interface {
+	Name() string
 	Assets(ctx context.Context) ([]Asset, error)
 	Clock(ctx context.Context) (Clock, error)
 	Bars(ctx context.Context, request BarsRequest) (Bars, error)

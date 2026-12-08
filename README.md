@@ -14,8 +14,7 @@ Run `make hooks` once per clone. New git worktrees then get a copy of `.env` aut
 
 - `make run:cli` starts the server and the terminal client.
 - `make run:web` starts the server and the web dashboard on `WEB_URL`.
-- `make run:eval` starts the server, runs the default suites in `evals/suites`, and saves the run to `evals/runs`. Pass eval flags with `EVAL_FLAGS`, for example `make run:eval EVAL_FLAGS='-strategy plan -tools bash'`.
-- `make run:eval:market` runs the market suite against the fixture broker. `MARKET_TOOLS` picks the tools (default: all).
+- `make run:eval` starts the server, runs the suites in `evals/suites`, and saves the run to `evals/runs`. There are no suites today (see `evals/README.md`). Pass eval flags with `EVAL_FLAGS`, for example `make run:eval EVAL_FLAGS='-strategy plan -tools bash'`.
 
 `.env` holds only `SERVER_URL`, `WEB_URL`, and the Alpaca keys. Everything else is chosen at runtime.
 
@@ -58,7 +57,6 @@ The server takes these flags (`make server SERVER_FLAGS='...'`):
 
 - `-model-workspace`: the model's own folder, default `~/.dari/model-workspace`. It must not contain this repository.
 - `-order-log`: where every order and cancel is appended as JSON lines, default `~/.dari/orders.jsonl`. Each line records the model, the strategy, the order cap, and the harness commit. It must lie outside the model workspace.
-- `-fixture <dir>`: use saved data with a fixed clock instead of Alpaca. Only the market eval uses this.
 
 The broker is [Alpaca](https://alpaca.markets) whenever its keys are set. To get them:
 
@@ -106,7 +104,5 @@ The dashboard reads these server routes, which the CLI can use too:
 | `GET /orders?symbol=&since=` | The broker's order history (up to 500 orders), joined with the order log, plus the orders the harness rejected. |
 
 Broker failures return `BROKER_REQUEST` with the broker's message.
-
-The market fixture has daily bars and, for recent sessions, `1Min`, `5Min`, `15Min`, and `1Hour` bars built from them. Each session's intraday bars open, close, and range like its daily bar, so quotes and fills do not change. After editing a daily CSV, run `UPDATE_FIXTURE=1 go test ./harness/market` to rebuild the intraday files.
 
 The chat's tool-card tests read `web/client/session/testdata/tool-results.json`, which a Go test writes from the tools' real output. When a tool's output changes, run `UPDATE_GOLDEN=1 go test ./harness/tools` and check the cards.

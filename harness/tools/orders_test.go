@@ -10,6 +10,7 @@ import (
 
 	herrors "dari/harness/errors"
 	"dari/harness/market"
+	"dari/harness/market/markettest"
 	"dari/harness/version"
 )
 
@@ -64,7 +65,7 @@ func TestCheckNotional(t *testing.T) {
 }
 
 func orderSettings(t *testing.T, maxNotional float64) Settings {
-	settings := fixtureSettings(t, 10)
+	settings := testSettings(t, 10)
 	settings.Market.MaxOrderNotional = maxNotional
 	settings.Market.OrderLog = filepath.Join(t.TempDir(), "orders.jsonl")
 	return settings
@@ -165,7 +166,7 @@ func TestOrderLogEntriesCarryTheirTags(t *testing.T) {
 	settings.Market.Tags = OrderTags{Model: "dari-trader:v3", Strategy: "plan", Harness: version.Harness{Commit: "abc", Dirty: true}}
 	runPlaceOrder(t.Context(), settings, Call{ID: "toolu_1", Input: json.RawMessage(`{"symbol":"AAPL","side":"buy","qty":1}`)})
 	entry := readOrderLog(t, settings.Market.OrderLog)[0]
-	if entry.Model != "dari-trader:v3" || entry.Strategy != "plan" || entry.Harness.Commit != "abc" || entry.MaxOrderNotional != 500 || entry.Broker != "fixture" {
+	if entry.Model != "dari-trader:v3" || entry.Strategy != "plan" || entry.Harness.Commit != "abc" || entry.MaxOrderNotional != 500 || entry.Broker != markettest.Name {
 		t.Fatalf("entry = %+v", entry)
 	}
 }

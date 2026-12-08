@@ -78,7 +78,7 @@ Make the chart the center of the Trade tab. Let the user pick any tradable symbo
   - One request fetches at a time (single flight). A request with no list waits for that fetch; every other request gets `serve` or `fail` at once. A failed fetch sets a 5-minute retry wait.
   - The fetch uses the request's context and the Alpaca client's existing 30-second timeout.
 - **Assets route.** `GET /market/assets` returns `{assets, fetched_at, stale}`. Without a broker it returns `TOOL_UNAVAILABLE`, as the other read routes do. `api.MarketAssetsPath` is added in `harness/api/client.go` and `web/shared/api.ts`.
-- **Intraday fixture bars.** A deterministic generator writes `ACME` and `BOLT` CSVs for `1Min` (the last 10 sessions), `5Min` (25), `15Min` (60), and `1Hour` (140) into `evals/suites/market/fixture/bars/`. Each comes from its daily bar, for regular hours 9:30 to 16:00 in New York time (so daylight saving moves them in UTC):
+- ~~**Intraday fixture bars.**~~ Removed with the fixture broker (task 7). A deterministic generator writes `ACME` and `BOLT` CSVs for `1Min` (the last 10 sessions), `5Min` (25), `15Min` (60), and `1Hour` (140) into `evals/suites/market/fixture/bars/`. Each comes from its daily bar, for regular hours 9:30 to 16:00 in New York time (so daylight saving moves them in UTC):
   - the session's first bar opens at the daily open, and its last bar closes at the daily close;
   - every high and low stays within the daily range, and both extremes are reached;
   - volumes sum to the daily volume.
@@ -158,9 +158,10 @@ Make the chart the center of the Trade tab. Let the user pick any tradable symbo
 - 2026-12-07 - The visible window is measured from the last bar, not from now: weekends, holidays, and the fixture's clock still show bars.
 - 2026-12-07 - The first indicators are SMA and EMA overlays only, computed in the browser: chosen by the user.
 - 2026-12-07 - The chart remembers its last view (symbol, range, timeframe, line or candles, indicators) in `localStorage["dari.chart"]`; the opening symbol is the saved one, else the first favorite, else SPY: chosen by the user.
-- 2026-12-07 - The market fixture gains intraday bars generated from its daily bars: chosen by the user, so every range can be checked offline. The bars match their daily bar, so quotes, fills, and the market eval answers stay the same.
+- 2026-12-07 - ~~The market fixture gains intraday bars generated from its daily bars: chosen by the user, so every range can be checked offline. The bars match their daily bar, so quotes, fills, and the market eval answers stay the same.~~ Superseded: the fixture broker and its CSVs were removed (below).
 - 2026-12-07 - The saved view and favorites are not kept per broker: the user expects to use one broker for now.
 - 2026-12-08 - Overlays keep a limit of 4, each with its own color (`#f2cc60`, `#00a888`, `#e6edf3`, `#c084fc`): chosen by the user. These pass the full-color-vision check against each other and against the candles, but only 3 hues can pass the colorblind check together; the user does not need it. Each line's name is shown on the price axis and in its chip.
+- 2026-12-08 - The fixture broker, its CSVs, the `-fixture` flag, `POST /fixture/reset`, every eval suite, and the eval run records are removed; the eval runner is kept: chosen by the user, since no model is being trained yet and the chart should only show real data. Go tests use a small scripted broker, `harness/market/markettest`, in place of the fixture. Brokers now name themselves through `Broker.Name()`.
 - 2026-12-07 - The chart keeps following the agent's last `bars` or `place_order` symbol: chosen by the user; a favorite is one click back.
 
 ## Risks
@@ -195,8 +196,8 @@ Make the chart the center of the Trade tab. Let the user pick any tradable symbo
 | 26 | `assetCache` as a value field in `Reads` fails `go vet` copylocks. | MINOR | MITIGATED | A pointer created in `NewHandler`. |
 | 27 | Short positions show a negative quantity in the price line title. | MINOR | MITIGATED | The title uses the absolute quantity; `positionLine` is tested with a short position. |
 | 28 | Task 3 changes `ChartChoice` while its users change in later tasks, so task 3 fails typecheck; the client's `days` request belongs to no task. | MINOR | MITIGATED | Task 3 includes the `ChartView` change in its users, `getBars` with `days`, and `loadChart`. |
-| 29 | The fixture has daily bars only, so `1D` and `5D` always fail against it, and `1M` fails until switched to `1Day`. | BLOCKING | MITIGATED | Intraday fixture bars for `1Min`, `5Min`, `15Min`, and `1Hour`. |
-| 30 | Intraday fixture bars change the fixture's quote, so fills and the market eval results shift. | BLOCKING | MITIGATED | Generated bars close each session at the daily close; a test checks that `latestQuote` is unchanged; the market suite is rerun before and after. |
+| 29 | ~~The fixture has daily bars only, so `1D` and `5D` always fail against it, and `1M` fails until switched to `1Day`. | BLOCKING | MITIGATED | Superseded: the fixture was removed. |
+| 30 | ~~Intraday fixture bars change the fixture's quote, so fills and the market eval results shift.~~ | BLOCKING | MITIGATED | Superseded: the fixture and the market eval were removed. |
 | 31 | The saved view and favorites carry over between the fixture and the paper account, so one opens on a symbol the other does not have. | MINOR | ACCEPTED | The user expects one broker for now; the error message explains it, and picking a symbol fixes it. |
 
 ## Work Breakdown
@@ -209,6 +210,7 @@ Make the chart the center of the Trade tab. Let the user pick any tradable symbo
 | 4 | Web chart: range buttons and the limited timeframe select, visible window after load and on tab show, line mode, position line, overlays and the indicators control, readout values, pane watermarks, time label, empty-chart message | YES |
 | 5 | Web picker: `SymbolPicker` combobox, list status lines, star and favorites row, opening symbol and saved view. Run `make run:web` against the fixture and the paper account, and check in a browser at wide and narrow widths: each range, SMA 200 warm at the window's left edge on the paper account, line mode, an open position, SMA and EMA, favorites across a reload, the saved view across a reload, and the agent switching symbols | YES |
 | 6 | README: the picker, favorites, ranges, overlays, and the assets route | YES |
+| 7 | Remove the fixture broker, its CSVs, `-fixture`, `POST /fixture/reset`, the market suite and order grading in the eval runner, all eval suites and run records; add `markettest.Broker` for Go tests and `Broker.Name()`; README and `evals/README.md` | YES |
 
 ## Results
 
@@ -218,6 +220,7 @@ Make the chart the center of the Trade tab. Let the user pick any tradable symbo
   - *Fixture with the market open:* the agent bought 4 BOLT. The chart followed it to BOLT and drew `long 4 @ 231.50` as a dashed line in both candles and line mode, with the fill arrow. A reload on `#account` then the Trade tab showed the fitted window. The first order, for 10 shares, was rejected by the $1,000 order limit, but the chart still followed the agent.
   - *Paper account:* the list held 13,226 assets: 0.58 s on a miss and 12 ms from the cache. A fresh browser opened on SPY. "apple" and Enter charted AAPL. Every allowed range and timeframe pair loaded untruncated with at least 200 warm-up bars before the window (the fewest: 311 for `3M`/`1Day`; the most rows: 5,371 for `1D`/`1Min`), and SMA 200 drew from the left edge of 1M. One request hit a TLS handshake timeout to Alpaca; the asset list then failed fast for its retry wait, as designed.
   - Three bugs were found and fixed: the empty-chart message sat under the chart canvas; `setVisibleRange` dropped the right margin and cut off fill labels, so the window now uses a logical range with a margin (`logicalWindow`); and the rewrite had dropped the refresh button.
+- **Fixture removal (task 7).** The fixture checks above ran before the removal. The golden tool results changed only in order ids (`fixture-N` became `order-N`): the scripted broker gives the same fills, queue, rejection, cancel, and account as the fixture did for every golden call.
 - **Deviations.**
   - `assetsAction` has a fourth outcome, `waitForAssets`: a request with no list waits while another request fetches, as the design's single-flight bullet says, instead of failing at once.
   - A caller that gives up during a fetch gets an error, and no retry wait is set. A mutation check found that without this, `list` fetched again forever with the cancelled context; `TestAssetCacheReturnsWhenTheCallerGivesUp` covers it.

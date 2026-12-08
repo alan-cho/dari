@@ -37,16 +37,16 @@ func TestJoinOrders(t *testing.T) {
 	history := market.OrderHistory{Records: []market.OrderRecord{
 		{Order: market.Order{ClientOrderID: "agent", Symbol: "AAPL"}},
 		{Order: market.Order{ClientOrderID: "by-hand", Symbol: "AAPL"}},
-		{Order: market.Order{ClientOrderID: "fixture-run", Symbol: "AAPL"}},
+		{Order: market.Order{ClientOrderID: "test-run", Symbol: "AAPL"}},
 	}, Truncated: true}
 	entries := []OrderLogEntry{
 		logEntry("alpaca", "agent", Submitted, `{}`, &market.Order{Symbol: "AAPL"}, after),
-		logEntry("fixture", "fixture-run", Submitted, `{}`, &market.Order{Symbol: "AAPL"}, after),
+		logEntry("test", "test-run", Submitted, `{}`, &market.Order{Symbol: "AAPL"}, after),
 		logEntry("", "old-reject", RejectedByHarness, `{"symbol":" aapl "}`, nil, after),
 		logEntry("alpaca", "broker-reject", RejectedByBroker, `{"symbol":"AAPL"}`, nil, after.Add(time.Minute)),
 		logEntry("alpaca", "other-symbol", RejectedByHarness, `{"symbol":"MSFT"}`, nil, after),
 		logEntry("alpaca", "too-early", RejectedByHarness, `{"symbol":"AAPL"}`, nil, before),
-		logEntry("fixture", "fixture-reject", RejectedByHarness, `{"symbol":"AAPL"}`, nil, after),
+		logEntry("test", "test-reject", RejectedByHarness, `{"symbol":"AAPL"}`, nil, after),
 		logEntry("alpaca", "cancel", Cancelled, `{}`, &market.Order{Symbol: "AAPL"}, after),
 	}
 	view := JoinOrders(history, entries, OrderFilter{Broker: market.AlpacaBroker, Symbol: "AAPL", Since: since})
@@ -75,10 +75,10 @@ func TestJoinOrders(t *testing.T) {
 
 func TestJoinOrdersWithoutASymbolKeepsEveryRejection(t *testing.T) {
 	entries := []OrderLogEntry{
-		logEntry("fixture", "a", RejectedByHarness, `{"symbol":"AAPL"}`, nil, time.Now()),
-		logEntry("fixture", "b", RejectedByHarness, `not json`, nil, time.Now()),
+		logEntry("test", "a", RejectedByHarness, `{"symbol":"AAPL"}`, nil, time.Now()),
+		logEntry("test", "b", RejectedByHarness, `not json`, nil, time.Now()),
 	}
-	view := JoinOrders(market.OrderHistory{}, entries, OrderFilter{Broker: market.FixtureBroker})
+	view := JoinOrders(market.OrderHistory{}, entries, OrderFilter{Broker: "test"})
 	if len(view.Rejected) != 2 || view.Orders == nil {
 		t.Fatalf("view = %+v", view)
 	}

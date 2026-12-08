@@ -109,6 +109,7 @@ A tool exists only where the harness must hold a secret or enforce a limit. Ever
 
 ## Accepted Decisions
 
+- 2026-12-08 - The fixture broker and the market eval suite are removed (plan 016, task 7): no model is being trained yet. The fixture decisions below are kept for history.
 - 2026-12-04 - US equities through Alpaca: the only popular free API that serves both market data and a paper-trading broker from one account.
 - 2026-12-04 - Paper trading only, and no live URL can be configured: a malformed call from a small open model must never become a real trade.
 - 2026-12-04 - Tools only where the harness holds a secret or enforces a limit; analysis stays in `bash` scripts: follows FreeHand.

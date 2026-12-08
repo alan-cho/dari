@@ -17,26 +17,24 @@ const (
 	Knowledge Suite = "knowledge"
 	Logic     Suite = "logic"
 	Coding    Suite = "coding"
-	Market    Suite = "market"
 )
 
 var (
-	Suites        = []Suite{Knowledge, Logic, Coding, Market}
+	Suites        = []Suite{Knowledge, Logic, Coding}
 	DefaultSuites = []Suite{Knowledge, Logic, Coding}
 )
 
 const casesFile = "cases.jsonl"
 
 type Case struct {
-	Suite      Suite              `json:"-"`
-	ID         string             `json:"id"`
-	Source     string             `json:"source"`
-	Prompt     string             `json:"prompt"`
-	Choices    []string           `json:"choices,omitempty"`
-	Answer     string             `json:"answer,omitempty"`
-	Entrypoint string             `json:"entrypoint,omitempty"`
-	Tolerance  *float64           `json:"tolerance,omitempty"`
-	Orders     []OrderExpectation `json:"orders,omitempty"`
+	Suite      Suite    `json:"-"`
+	ID         string   `json:"id"`
+	Source     string   `json:"source"`
+	Prompt     string   `json:"prompt"`
+	Choices    []string `json:"choices,omitempty"`
+	Answer     string   `json:"answer,omitempty"`
+	Entrypoint string   `json:"entrypoint,omitempty"`
+	Tolerance  *float64 `json:"tolerance,omitempty"`
 }
 
 func SuiteNames() []string {

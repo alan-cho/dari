@@ -27,7 +27,6 @@ const (
 type flags struct {
 	modelWorkspace string
 	orderLog       string
-	fixture        string
 }
 
 func main() {
@@ -71,7 +70,6 @@ func parseFlags(args []string) (flags, error) {
 	var parsed flags
 	set.StringVar(&parsed.modelWorkspace, "model-workspace", filepath.Join(home, dariDir, "model-workspace"), "folder the model works in")
 	set.StringVar(&parsed.orderLog, "order-log", filepath.Join(home, dariDir, "orders.jsonl"), "file every order is appended to")
-	set.StringVar(&parsed.fixture, "fixture", "", "use the fixture broker in this folder instead of Alpaca")
 	return parsed, set.Parse(args)
 }
 
@@ -92,7 +90,7 @@ func openStartup(parsed flags) (tools.Startup, error) {
 	if err != nil {
 		return tools.Startup{}, err
 	}
-	broker, err := market.Open(parsed.fixture, os.Getenv(alpacaKeyIDEnv), os.Getenv(alpacaSecretEnv))
+	broker, err := market.Open(os.Getenv(alpacaKeyIDEnv), os.Getenv(alpacaSecretEnv))
 	if err != nil {
 		return tools.Startup{}, err
 	}

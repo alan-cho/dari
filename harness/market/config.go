@@ -3,30 +3,18 @@ package market
 import herrors "dari/harness/errors"
 
 const (
-	FixtureBroker = "fixture"
-	AlpacaBroker  = "alpaca"
-	NoBroker      = "none"
+	AlpacaBroker = "alpaca"
+	NoBroker     = "none"
 )
 
 func Name(broker Broker) string {
-	switch broker.(type) {
-	case *Fixture:
-		return FixtureBroker
-	case *Alpaca:
-		return AlpacaBroker
-	default:
+	if broker == nil {
 		return NoBroker
 	}
+	return broker.Name()
 }
 
-func Open(fixtureDir string, keyID string, secret string) (Broker, error) {
-	if fixtureDir != "" {
-		data, err := ReadFixture(fixtureDir)
-		if err != nil {
-			return nil, herrors.New(herrors.BrokerSetup, err)
-		}
-		return NewFixture(data), nil
-	}
+func Open(keyID string, secret string) (Broker, error) {
 	if keyID == "" && secret == "" {
 		return nil, nil
 	}

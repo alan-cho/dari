@@ -9,24 +9,25 @@ import (
 	"time"
 
 	"dari/harness/market"
+	"dari/harness/market/markettest"
 )
 
-var fixtureNow = time.Date(2026, 6, 3, 20, 0, 0, 0, time.UTC)
+var testNow = time.Date(2026, 6, 3, 20, 0, 0, 0, time.UTC)
 
-func fixtureSettings(t *testing.T, maxRows int) Settings {
+func testSettings(t *testing.T, maxRows int) Settings {
 	workspace := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(workspace, DataDir), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	day := func(offset int, close float64) market.Bar {
-		return market.Bar{Time: fixtureNow.AddDate(0, 0, offset), Open: close, High: close, Low: close, Close: close, Volume: 100}
+		return market.Bar{Time: testNow.AddDate(0, 0, offset), Open: close, High: close, Low: close, Close: close, Volume: 100}
 	}
-	data := market.FixtureData{
-		Clock: market.Clock{Now: fixtureNow, IsOpen: true},
-		Cash:  1000,
-		Bars:  map[string]map[market.Timeframe][]market.Bar{"AAPL": {market.Day: {day(-2, 100), day(-1, 101.5), day(0, 102)}}},
+	broker := &markettest.Broker{
+		MarketClock: market.Clock{Now: testNow, IsOpen: true},
+		Cash:        1000,
+		History:     map[string]map[market.Timeframe][]market.Bar{"AAPL": {market.Day: {day(-2, 100), day(-1, 101.5), day(0, 102)}}},
 	}
-	return Settings{Workspace: workspace, Market: MarketSettings{Broker: market.NewFixture(data), MaxBarRows: maxRows}}
+	return Settings{Workspace: workspace, Market: MarketSettings{Broker: broker, MaxBarRows: maxRows}}
 }
 
 func TestRunBars(t *testing.T) {
@@ -45,7 +46,7 @@ func TestRunBars(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			result := runBars(t.Context(), fixtureSettings(t, c.maxRows), Call{Input: json.RawMessage(c.input)})
+			result := runBars(t.Context(), testSettings(t, c.maxRows), Call{Input: json.RawMessage(c.input)})
 			if result.IsError != c.isError {
 				t.Fatalf("result = %+v", result)
 			}
@@ -59,7 +60,7 @@ func TestRunBars(t *testing.T) {
 }
 
 func TestRunBarsWritesReadableCSV(t *testing.T) {
-	settings := fixtureSettings(t, 10)
+	settings := testSettings(t, 10)
 	result := runBars(t.Context(), settings, Call{Input: json.RawMessage(`{"symbol":"AAPL","start":"2026-06-02","end":"2026-06-03"}`)})
 	if result.IsError {
 		t.Fatal(result.Content)
@@ -75,7 +76,7 @@ func TestRunBarsWritesReadableCSV(t *testing.T) {
 }
 
 func TestRunQuoteUppercasesTheSymbol(t *testing.T) {
-	result := runQuote(t.Context(), fixtureSettings(t, 10), Call{Input: json.RawMessage(`{"symbol":"aapl"}`)})
+	result := runQuote(t.Context(), testSettings(t, 10), Call{Input: json.RawMessage(`{"symbol":"aapl"}`)})
 	if result.IsError || !strings.Contains(result.Content, `"ask":102`) {
 		t.Fatalf("result = %+v", result)
 	}

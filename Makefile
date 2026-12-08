@@ -14,7 +14,7 @@ START_SERVER = $(SERVER_ENV) $(SERVER_BIN) $(SERVER_FLAGS) >$(SERVER_LOG) 2>&1 &
 -include .env
 export
 
-.PHONY: hooks check run\:cli run\:web run\:eval run\:eval\:market build-server build-eval require-free-ports require-bun server cli model serve stop
+.PHONY: hooks check run\:cli run\:web run\:eval build-server build-eval require-free-ports require-bun server cli model serve stop
 
 hooks:
 	@git config core.hooksPath "$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")/.githooks"
@@ -37,18 +37,6 @@ run\:web: model require-bun build-server require-free-ports
 
 run\:eval: model build-server build-eval require-free-ports
 	@$(START_SERVER) $(EVAL_BIN) $(EVAL_FLAGS)
-
-MARKET_TOOLS ?= bash,bars,quote,account,place_order,cancel_order
-MARKET_FIXTURE := $(CURDIR)/evals/suites/market/fixture
-
-run\:eval\:market:
-	@workspace=$$(mktemp -d); \
-	case ",$(MARKET_TOOLS)," in *,bars,*) ;; *) mkdir -p $$workspace/data && cp $(MARKET_FIXTURE)/bars/*_1Day.csv $$workspace/data/ ;; esac; \
-	orders=$(CURDIR)/$(LOG_DIR)/market-eval-$$(date +%Y%m%d-%H%M%S).orders.jsonl; \
-	$(MAKE) --no-print-directory run:eval \
-		SERVER_FLAGS="-fixture $(MARKET_FIXTURE) -model-workspace $$workspace -order-log $$orders" \
-		EVAL_FLAGS="-suites market -tools $(MARKET_TOOLS) -order-log $$orders $(EVAL_FLAGS)"; \
-	status=$$?; rm -rf $$workspace; exit $$status
 
 build-eval:
 	@go build -o $(EVAL_BIN) ./harness/cmd/eval

@@ -46,7 +46,7 @@
       "side": "buy",
       "qty": 2
     },
-    "content": "{\"id\":\"fixture-1\",\"client_order_id\":\"toolu_f\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":2,\"type\":\"market\",\"time_in_force\":\"day\",\"status\":\"filled\",\"filled_qty\":2,\"filled_avg_price\":102}",
+    "content": "{\"id\":\"order-1\",\"client_order_id\":\"toolu_f\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":2,\"type\":\"market\",\"time_in_force\":\"day\",\"status\":\"filled\",\"filled_qty\":2,\"filled_avg_price\":102}",
     "is_error": false
   },
   {
@@ -58,7 +58,7 @@
       "type": "limit",
       "limit_price": 50
     },
-    "content": "{\"id\":\"fixture-2\",\"client_order_id\":\"toolu_g\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":1,\"type\":\"limit\",\"limit_price\":50,\"time_in_force\":\"day\",\"status\":\"accepted\",\"filled_qty\":0}",
+    "content": "{\"id\":\"order-2\",\"client_order_id\":\"toolu_g\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":1,\"type\":\"limit\",\"limit_price\":50,\"time_in_force\":\"day\",\"status\":\"accepted\",\"filled_qty\":0}",
     "is_error": false
   },
   {
@@ -74,9 +74,9 @@
   {
     "name": "cancel_order",
     "input": {
-      "order_id": "fixture-2"
+      "order_id": "order-2"
     },
-    "content": "{\"id\":\"fixture-2\",\"client_order_id\":\"toolu_g\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":1,\"type\":\"limit\",\"limit_price\":50,\"time_in_force\":\"day\",\"status\":\"canceled\",\"filled_qty\":0}",
+    "content": "{\"id\":\"order-2\",\"client_order_id\":\"toolu_g\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":1,\"type\":\"limit\",\"limit_price\":50,\"time_in_force\":\"day\",\"status\":\"canceled\",\"filled_qty\":0}",
     "is_error": false
   },
   {
@@ -92,7 +92,7 @@
       "side": "sell",
       "qty": 1
     },
-    "content": "{\"id\":\"fixture-3\",\"client_order_id\":\"toolu_unlogged\",\"symbol\":\"AAPL\",\"side\":\"sell\",\"qty\":1,\"type\":\"market\",\"time_in_force\":\"day\",\"status\":\"filled\",\"filled_qty\":1,\"filled_avg_price\":102}\nwarning: the order log was not written: open <tmp>/orders.jsonl: no such file or directory",
+    "content": "{\"id\":\"order-3\",\"client_order_id\":\"toolu_unlogged\",\"symbol\":\"AAPL\",\"side\":\"sell\",\"qty\":1,\"type\":\"market\",\"time_in_force\":\"day\",\"status\":\"filled\",\"filled_qty\":1,\"filled_avg_price\":102}\nwarning: the order log was not written: open <tmp>/orders.jsonl: no such file or directory",
     "is_error": false
   }
 ]
