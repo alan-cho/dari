@@ -16,6 +16,9 @@ const (
 	MessagesPath     = "/messages"
 	FixtureResetPath = "/fixture/reset"
 	SettingsPath     = "/settings"
+	MarketBarsPath   = "/market/bars"
+	AccountPath      = "/market/account"
+	OrdersPath       = "/orders"
 )
 
 func Send(ctx context.Context, baseURL string, request SendRequest) (SendResponse, error) {

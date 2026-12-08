@@ -24,6 +24,7 @@ const (
 	BrokerSetup     Code = "BROKER_SETUP"
 	NoFixture       Code = "NO_FIXTURE"
 	ToolUnavailable Code = "TOOL_UNAVAILABLE"
+	BrokerRequest   Code = "BROKER_REQUEST"
 )
 
 const unrecognizedDescription = "unrecognized error code"
@@ -50,6 +51,7 @@ var descriptions = map[Code]string{
 	BrokerSetup:     "broker could not be set up",
 	NoFixture:       "server has no fixture broker to reset",
 	ToolUnavailable: "requested tool cannot run on this server",
+	BrokerRequest:   "request to the broker failed",
 }
 
 func describe(code Code) string {

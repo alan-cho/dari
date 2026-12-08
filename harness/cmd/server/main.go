@@ -58,7 +58,8 @@ func run() error {
 		return err
 	}
 	log.Printf("listening on %s, broker %s, model workspace %s, order log %s", listener.Addr(), market.Name(startup.Broker), startup.Workspace, startup.OrderLog)
-	return http.Serve(listener, server.NewHandler(agent.NewClient(startup)))
+	reads := server.Reads{Broker: startup.Broker, OrderLog: startup.OrderLog, MaxBarRows: int(agent.DefaultSettings(nil).MaxBarRows)}
+	return http.Serve(listener, server.NewHandler(agent.NewClient(startup), reads))
 }
 
 func parseFlags(args []string) (flags, error) {

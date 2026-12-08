@@ -113,6 +113,23 @@ type Order struct {
 	FilledAvgPrice float64     `json:"filled_avg_price,omitempty"`
 }
 
+type OrdersRequest struct {
+	Symbol string
+	Since  time.Time
+	Limit  int
+}
+
+type OrderRecord struct {
+	Order
+	SubmittedAt time.Time  `json:"submitted_at"`
+	FilledAt    *time.Time `json:"filled_at,omitempty"`
+}
+
+type OrderHistory struct {
+	Records   []OrderRecord
+	Truncated bool
+}
+
 type Account struct {
 	Cash        float64    `json:"cash"`
 	Equity      float64    `json:"equity"`
@@ -129,4 +146,5 @@ type Broker interface {
 	Account(ctx context.Context) (Account, error)
 	PlaceOrder(ctx context.Context, request OrderRequest) (Order, error)
 	CancelOrder(ctx context.Context, id string) (Order, error)
+	Orders(ctx context.Context, request OrdersRequest) (OrderHistory, error)
 }

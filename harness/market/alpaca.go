@@ -98,6 +98,8 @@ type alpacaOrder struct {
 	Status         string  `json:"status"`
 	FilledQty      string  `json:"filled_qty"`
 	FilledAvgPrice *string `json:"filled_avg_price"`
+	SubmittedAt    *string `json:"submitted_at"`
+	FilledAt       *string `json:"filled_at"`
 }
 
 type alpacaOrderRequest struct {
@@ -348,6 +350,67 @@ func (a *Alpaca) CancelOrder(ctx context.Context, id string) (Order, error) {
 		return Order{}, err
 	}
 	return convertOrder(order)
+}
+
+func (a *Alpaca) Orders(ctx context.Context, request OrdersRequest) (OrderHistory, error) {
+	var orders []alpacaOrder
+	if err := a.call(ctx, http.MethodGet, a.tradingURL+"/v2/orders?"+ordersQuery(request).Encode(), nil, &orders); err != nil {
+		return OrderHistory{}, err
+	}
+	records := make([]OrderRecord, 0, len(orders))
+	for _, order := range orders {
+		record, err := convertOrderRecord(order)
+		if err != nil {
+			return OrderHistory{}, err
+		}
+		records = append(records, record)
+	}
+	return OrderHistory{Records: records, Truncated: request.Limit > 0 && len(records) >= request.Limit}, nil
+}
+
+func ordersQuery(request OrdersRequest) url.Values {
+	query := url.Values{"status": {"all"}, "direction": {"desc"}}
+	if request.Limit > 0 {
+		query.Set("limit", strconv.Itoa(request.Limit))
+	}
+	if request.Symbol != "" {
+		query.Set("symbols", request.Symbol)
+	}
+	if !request.Since.IsZero() {
+		query.Set("after", request.Since.UTC().Format(time.RFC3339))
+	}
+	return query
+}
+
+func convertOrderRecord(order alpacaOrder) (OrderRecord, error) {
+	converted, err := convertOrder(order)
+	if err != nil {
+		return OrderRecord{}, err
+	}
+	submitted, err := parseOptionalTime("submitted_at", order.SubmittedAt)
+	if err != nil {
+		return OrderRecord{}, err
+	}
+	filled, err := parseOptionalTime("filled_at", order.FilledAt)
+	if err != nil {
+		return OrderRecord{}, err
+	}
+	record := OrderRecord{Order: converted, FilledAt: filled}
+	if submitted != nil {
+		record.SubmittedAt = *submitted
+	}
+	return record, nil
+}
+
+func parseOptionalTime(field string, raw *string) (*time.Time, error) {
+	if raw == nil || *raw == "" {
+		return nil, nil
+	}
+	parsed, err := time.Parse(time.RFC3339Nano, *raw)
+	if err != nil {
+		return nil, fmt.Errorf("alpaca %s %q is not a time", field, *raw)
+	}
+	return &parsed, nil
 }
 
 func (a *Alpaca) call(ctx context.Context, method string, target string, body any, out any) error {

@@ -35,7 +35,7 @@ func parseTimeframe(raw string) (market.Timeframe, error) {
 	return market.Timeframes[index], nil
 }
 
-func parseRange(rawStart string, rawEnd string, now time.Time) (time.Time, time.Time, error) {
+func parseRange(rawStart string, rawEnd string, now time.Time, defaultStart func(end time.Time) time.Time) (time.Time, time.Time, error) {
 	end := now
 	if strings.TrimSpace(rawEnd) != "" {
 		parsed, dateOnly, err := parseMoment(rawEnd)
@@ -47,7 +47,7 @@ func parseRange(rawStart string, rawEnd string, now time.Time) (time.Time, time.
 			end = parsed.AddDate(0, 0, 1).Add(-time.Nanosecond)
 		}
 	}
-	start := end.AddDate(-1, 0, 0)
+	start := defaultStart(end)
 	if strings.TrimSpace(rawStart) != "" {
 		parsed, _, err := parseMoment(rawStart)
 		if err != nil {
