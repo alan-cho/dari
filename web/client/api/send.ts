@@ -1,10 +1,12 @@
 import {
   accountPath,
+  marketAssetsPath,
   marketBarsPath,
   messagesPath,
   ordersPath,
   settingsPath,
   type Account,
+  type AssetsResponse,
   type BarsResponse,
   type ErrorResponse,
   type OrderView,
@@ -34,8 +36,12 @@ export function validateSettings(settings: Settings): Promise<Required<Settings>
   return call<Required<Settings>>(settingsPath, "POST", settings);
 }
 
-export function getBars(symbol: string, timeframe: Timeframe): Promise<BarsResponse> {
-  return call<BarsResponse>(withQuery(marketBarsPath, { symbol, timeframe }), "GET");
+export function getBars(symbol: string, timeframe: Timeframe, days: number): Promise<BarsResponse> {
+  return call<BarsResponse>(withQuery(marketBarsPath, { symbol, timeframe, days: String(days) }), "GET");
+}
+
+export function getAssets(): Promise<AssetsResponse> {
+  return call<AssetsResponse>(marketAssetsPath, "GET");
 }
 
 export function getAccount(): Promise<Account> {

@@ -1,6 +1,7 @@
 export const messagesPath = "/messages";
 export const settingsPath = "/settings";
 export const marketBarsPath = "/market/bars";
+export const marketAssetsPath = "/market/assets";
 export const accountPath = "/market/account";
 export const ordersPath = "/orders";
 
@@ -147,6 +148,18 @@ export type Position = {
   qty: number;
   avg_entry_price: number;
   market_value: number;
+};
+
+export type Asset = {
+  symbol: string;
+  name: string;
+  exchange: string;
+};
+
+export type AssetsResponse = {
+  assets: Asset[];
+  fetched_at: string;
+  stale: boolean;
 };
 
 export type Clock = {

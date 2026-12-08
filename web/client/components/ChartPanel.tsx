@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { timeframes, type BarsResponse, type OrderView, type Timeframe } from "../../shared/api.ts";
+import type { BarsResponse, OrderView, Timeframe } from "../../shared/api.ts";
 import { candles, toSeconds, volumes } from "../market/candles.ts";
 import { fillMarkers } from "../market/markers.ts";
 import { createPriceChart, type PriceChart } from "../panels/chart.ts";
-import type { ChartChoice } from "../state/app.ts";
+import { rangeSpecs } from "../market/ranges.ts";
+import type { ChartView } from "../state/chartView.ts";
 import { chartStatus } from "../state/dashboard.ts";
 import type { Loadable } from "../state/loadable.ts";
 
 type Props = {
-  chart: ChartChoice;
+  chart: ChartView;
   bars: Loadable<BarsResponse>;
   orders: Loadable<OrderView>;
   visible: boolean;
-  onChoose: (chart: Partial<ChartChoice>) => void;
+  onChoose: (change: Partial<ChartView>) => void;
 };
 
 export function ChartPanel({ chart, bars, orders, visible, onChoose }: Props) {
@@ -56,7 +57,7 @@ export function ChartPanel({ chart, bars, orders, visible, onChoose }: Props) {
           onInput={(event) => setSymbol(event.currentTarget.value)}
         />
         <select id="chart-timeframe" aria-label="timeframe" value={chart.timeframe} onChange={(event) => onChoose({ timeframe: event.currentTarget.value as Timeframe })}>
-          {timeframes.map((timeframe) => (
+          {rangeSpecs[chart.range].allowed.map((timeframe) => (
             <option key={timeframe} value={timeframe}>
               {timeframe}
             </option>

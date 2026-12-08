@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Message, SendResponse } from "../../shared/api.ts";
 import { initialState, reduce, type AppState } from "./app.ts";
-import { loaded } from "./loadable.ts";
+import { idle, loaded } from "./loadable.ts";
 
 const userTurn: Message = { role: "user", blocks: [{ type: "text", text: "hi" }] };
 
@@ -79,5 +79,30 @@ describe("settings form apply", () => {
     expect(state.session.overrides).toEqual({ tools: [] });
     expect(state.session.transcript).toHaveLength(2);
     expect(state.log.at(-1)).toEqual({ kind: "notice", text: "settings applied: tools none" });
+  });
+});
+
+describe("chart loads", () => {
+  const bars = (symbol: string) => loaded({ symbol, timeframe: "1Day" as const, start: "", end: "", bars: [], truncated: false });
+  const orders = loaded({ orders: [], rejected: [], truncated: false, skipped: 0 });
+
+  test("keeps a load for the current view", () => {
+    const state = run(initialState, { type: "chartChosen", change: { symbol: "ACME" } });
+    const next = reduce(state, { type: "chartLoaded", view: state.chart, data: { bars: bars("ACME"), orders } });
+    expect(next.data.bars).toEqual(bars("ACME"));
+  });
+
+  test("drops a load for a view the user has left", () => {
+    const first = run(initialState, { type: "chartChosen", change: { symbol: "ACME", range: "5Y" } });
+    const second = reduce(first, { type: "chartChosen", change: { range: "1D" } });
+    const next = reduce(second, { type: "chartLoaded", view: first.chart, data: { bars: bars("ACME"), orders } });
+    expect(next.data.bars).toEqual(idle);
+  });
+
+  test("keeps a load after a change that needs no reload", () => {
+    const first = run(initialState, { type: "chartChosen", change: { symbol: "ACME" } });
+    const second = reduce(first, { type: "chartChosen", change: { kind: "line" } });
+    const next = reduce(second, { type: "chartLoaded", view: first.chart, data: { bars: bars("ACME"), orders } });
+    expect(next.data.bars).toEqual(bars("ACME"));
   });
 });
