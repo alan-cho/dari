@@ -1,5 +1,5 @@
 import index from "../client/index.html";
-import { accountPath, marketBarsPath, messagesPath, ordersPath, settingsPath } from "../shared/api.ts";
+import { accountPath, marketAssetsPath, marketBarsPath, messagesPath, ordersPath, settingsPath } from "../shared/api.ts";
 import { requireURL } from "./config.ts";
 import { forward } from "./proxy.ts";
 
@@ -16,6 +16,7 @@ const server = Bun.serve({
     [messagesPath]: { POST: toServer },
     [settingsPath]: { GET: toServer, POST: toServer },
     [marketBarsPath]: { GET: toServer },
+    [marketAssetsPath]: { GET: toServer },
     [accountPath]: { GET: toServer },
     [ordersPath]: { GET: toServer },
   },

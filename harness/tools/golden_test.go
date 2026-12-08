@@ -24,7 +24,7 @@ type goldenCall struct {
 }
 
 func TestToolResultsMatchTheGoldenFile(t *testing.T) {
-	settings := fixtureSettings(t, 10)
+	settings := testSettings(t, 10)
 	settings.BashTimeout = 10 * time.Second
 	settings.OutputMax = 20000
 	settings.Market.MaxOrderNotional = 1000
@@ -41,7 +41,7 @@ func TestToolResultsMatchTheGoldenFile(t *testing.T) {
 		{placeOrderName, `{"symbol":"AAPL","side":"buy","qty":2}`},
 		{placeOrderName, `{"symbol":"AAPL","side":"buy","qty":1,"type":"limit","limit_price":50}`},
 		{placeOrderName, `{"symbol":"AAPL","side":"buy","qty":100}`},
-		{cancelOrderName, `{"order_id":"fixture-2"}`},
+		{cancelOrderName, `{"order_id":"order-2"}`},
 		{accountName, `{}`},
 	}
 	var results []goldenResult

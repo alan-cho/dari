@@ -14,7 +14,6 @@ import (
 	"unicode"
 
 	herrors "dari/harness/errors"
-	"dari/harness/tools"
 )
 
 type Status string
@@ -27,8 +26,6 @@ const (
 	TestsFailed   Status = "tests_failed"
 	RequestFailed Status = "request_failed"
 	GradeFailed   Status = "grade_failed"
-	WrongOrders   Status = "wrong_orders"
-	NoOrders      Status = "no_orders"
 )
 
 const (
@@ -44,12 +41,10 @@ var (
 	numberPattern    = regexp.MustCompile(`-?\d[\d,]*(\.\d+)?`)
 )
 
-func Grade(ctx context.Context, c Case, reply string, testdataDir string, orders []tools.OrderLogEntry) (Status, error) {
+func Grade(ctx context.Context, c Case, reply string, testdataDir string) (Status, error) {
 	switch {
 	case c.Suite == Coding:
 		return gradeCode(ctx, filepath.Join(testdataDir, c.ID+"_test.go"), reply)
-	case c.Orders != nil:
-		return gradeOrders(c.Orders, orders), nil
 	case c.Tolerance != nil:
 		return gradeNumber(c.Answer, *c.Tolerance, reply)
 	default:

@@ -1,12 +1,8 @@
-import type { Account, BarsResponse, OrderView, SendResponse, SettingsInfo, Timeframe } from "../../shared/api.ts";
+import type { Account, AssetsResponse, BarsResponse, OrderView, SendResponse, SettingsInfo } from "../../shared/api.ts";
 import type { Overrides } from "../session/commands.ts";
 import { configured, failed, initialSession, rejected, replied, submitted, type Line, type Session } from "../session/session.ts";
+import { chooseView, defaultChartView, needsReload, type ChartView } from "./chartView.ts";
 import { idle, type Loadable } from "./loadable.ts";
-
-export type ChartChoice = {
-  symbol: string;
-  timeframe: Timeframe;
-};
 
 export type DashboardData = {
   settings: Loadable<SettingsInfo>;
@@ -14,14 +10,17 @@ export type DashboardData = {
   accountLoadedAt: number | undefined;
   bars: Loadable<BarsResponse>;
   orders: Loadable<OrderView>;
+  assets: Loadable<AssetsResponse>;
 };
+
+export type ChartData = Pick<DashboardData, "bars" | "orders">;
 
 export type AppState = {
   session: Session;
   log: Line[];
   busySince: number | undefined;
   history: string[];
-  chart: ChartChoice;
+  chart: ChartView;
   data: DashboardData;
 };
 
@@ -31,8 +30,9 @@ export type Action =
   | { type: "failed"; error: unknown }
   | { type: "configured"; input: string; overrides: Overrides; lines: string[] }
   | { type: "rejected"; input: string; error: unknown }
-  | { type: "chartChosen"; chart: Partial<ChartChoice> }
+  | { type: "chartChosen"; change: Partial<ChartView> }
   | { type: "dashboardLoaded"; data: Partial<DashboardData> }
+  | { type: "chartLoaded"; view: ChartView; data: ChartData }
   | { type: "noticed"; text: string }
   | { type: "settingsApplied"; overrides: Overrides; text: string };
 
@@ -41,8 +41,8 @@ export const initialState: AppState = {
   log: [],
   busySince: undefined,
   history: [],
-  chart: { symbol: "", timeframe: "1Day" },
-  data: { settings: idle, account: idle, accountLoadedAt: undefined, bars: idle, orders: idle },
+  chart: defaultChartView,
+  data: { settings: idle, account: idle, accountLoadedAt: undefined, bars: idle, orders: idle, assets: idle },
 };
 
 export function reduce(state: AppState, action: Action): AppState {
@@ -68,9 +68,11 @@ export function reduce(state: AppState, action: Action): AppState {
       return { ...state, log: [...state.log, ...transition.lines] };
     }
     case "chartChosen":
-      return { ...state, chart: { ...state.chart, ...action.chart } };
+      return { ...state, chart: chooseView(state.chart, action.change) };
     case "dashboardLoaded":
       return { ...state, data: { ...state.data, ...action.data } };
+    case "chartLoaded":
+      return needsReload(state.chart, action.view) ? state : { ...state, data: { ...state.data, ...action.data } };
     case "settingsApplied":
       return { ...state, session: { ...state.session, overrides: action.overrides }, log: [...state.log, { kind: "notice", text: action.text }] };
     case "noticed":

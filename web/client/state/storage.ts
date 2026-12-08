@@ -56,3 +56,13 @@ export function safeStorage(backing: () => KeyValueStore): SafeStorage {
 }
 
 export const browserStorage = safeStorage(() => window.localStorage);
+
+export function noticeOnce(storage: SafeStorage, onUnsaved: () => void): (key: string, value: string) => void {
+  let warned = false;
+  return (key, value) => {
+    if (!storage.write(key, value) && !warned) {
+      warned = true;
+      onUnsaved();
+    }
+  };
+}

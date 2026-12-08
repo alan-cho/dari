@@ -8,7 +8,6 @@ import (
 
 var statuses = map[herrors.Code]int{
 	herrors.BadRequest:      http.StatusBadRequest,
-	herrors.NoFixture:       http.StatusConflict,
 	herrors.ToolUnavailable: http.StatusBadRequest,
 	herrors.Truncated:       http.StatusUnprocessableEntity,
 	herrors.Refused:         http.StatusUnprocessableEntity,
@@ -25,4 +24,4 @@ func statusFor(code herrors.Code) int {
 	return http.StatusInternalServerError
 }
 
-var clientFixable = []herrors.Code{herrors.BadRequest, herrors.ToolUnavailable, herrors.NoFixture, herrors.BrokerRequest}
+var clientFixable = []herrors.Code{herrors.BadRequest, herrors.ToolUnavailable, herrors.BrokerRequest}

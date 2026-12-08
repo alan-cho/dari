@@ -2,7 +2,6 @@ package tools
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -12,11 +11,9 @@ import (
 
 const dateLayout = "2006-01-02"
 
-var symbolPattern = regexp.MustCompile(`^[A-Z.]{1,10}$`)
-
 func parseSymbol(raw string) (string, error) {
 	symbol := strings.ToUpper(strings.TrimSpace(raw))
-	if !symbolPattern.MatchString(symbol) {
+	if !market.ValidSymbol(symbol) {
 		return "", fmt.Errorf("symbol %q must be 1 to 10 letters or dots, such as AAPL or BRK.B", raw)
 	}
 	return symbol, nil

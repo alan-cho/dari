@@ -26,14 +26,14 @@ func TestParseArgs(t *testing.T) {
 		}
 	})
 	t.Run("sets only the flags that were given", func(t *testing.T) {
-		parsed, err := parseArgs([]string{"-tools", "bash, bars", "-max-turns", "10", "-strategy", "plan", "-suites", "market"})
+		parsed, err := parseArgs([]string{"-tools", "bash, bars", "-max-turns", "10", "-strategy", "plan", "-suites", "logic"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if !slices.Equal(*parsed.settings.Tools, []string{"bash", "bars"}) || *parsed.settings.MaxTurns != 10 || *parsed.settings.Strategy != "plan" || parsed.settings.BashTimeoutS != nil {
 			t.Fatalf("settings = %+v", parsed.settings)
 		}
-		if !slices.Equal(parsed.suites, []eval.Suite{eval.Market}) {
+		if !slices.Equal(parsed.suites, []eval.Suite{eval.Logic}) {
 			t.Fatalf("suites = %v", parsed.suites)
 		}
 	})
@@ -56,9 +56,6 @@ func TestPreflight(t *testing.T) {
 		code herrors.Code
 	}{
 		{"accepts the default suites against any broker", serverInfo(market.AlpacaBroker, tools.Names()), nil, ""},
-		{"accepts the market suite against the fixture", serverInfo(market.FixtureBroker, tools.Names()), []string{"-suites", "market", "-order-log", "/tmp/o.jsonl"}, ""},
-		{"refuses the market suite against Alpaca", serverInfo(market.AlpacaBroker, tools.Names()), []string{"-suites", "market", "-order-log", "/tmp/o.jsonl"}, herrors.BadRequest},
-		{"refuses the market suite without an order log", serverInfo(market.FixtureBroker, tools.Names()), []string{"-suites", "market"}, herrors.BadRequest},
 		{"refuses a tool the server cannot run", serverInfo(market.NoBroker, []string{"bash"}), []string{"-tools", "bars"}, herrors.ToolUnavailable},
 		{"refuses a setting above its ceiling", serverInfo(market.NoBroker, nil), []string{"-max-turns", "1000"}, herrors.BadRequest},
 	}
@@ -73,16 +70,5 @@ func TestPreflight(t *testing.T) {
 				t.Fatalf("err = %v, want %q", err, c.code)
 			}
 		})
-	}
-}
-
-func TestEnvironmentResetsTheFixtureOnlyWithMarketTools(t *testing.T) {
-	for _, c := range []struct {
-		tools []string
-		reset bool
-	}{{[]string{"bash"}, false}, {[]string{"bash", "account"}, true}} {
-		if got := environment(args{}, agent.Settings{Tools: c.tools}, "").ResetFixture; got != c.reset {
-			t.Fatalf("tools %v: reset = %v", c.tools, got)
-		}
 	}
 }

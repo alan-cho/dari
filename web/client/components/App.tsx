@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { getSettings, send, validateSettings } from "../api/send.ts";
 import { latestChartSymbol } from "../market/symbol.ts";
 import { isCommand, runCommand } from "../session/commands.ts";
-import { initialState, reduce, requestFor, type AppState, type ChartChoice } from "../state/app.ts";
-import { loadAccount, loadChart, loadSettingsInfo } from "../state/dashboard.ts";
+import { initialState, reduce, requestFor, type AppState } from "../state/app.ts";
+import { initialSymbol } from "../market/assets.ts";
+import { favoritesKey, parseFavorites, toggleFavorite } from "../market/favorites.ts";
+import { chartViewKey, chooseView, needsReload, parseChartView, type ChartView } from "../state/chartView.ts";
+import { loadAccount, loadAssets, loadChart, loadSettingsInfo } from "../state/dashboard.ts";
 import { clampWidth, layoutKey, parseLayout, type Layout } from "../state/layout.ts";
-import { browserStorage } from "../state/storage.ts";
+import { browserStorage, noticeOnce } from "../state/storage.ts";
 import { tabFromHash, type Tab } from "../state/tabs.ts";
 import { AccountPanel } from "./AccountPanel.tsx";
 import { ChartPanel } from "./ChartPanel.tsx";
@@ -13,25 +16,32 @@ import { ChatPanel } from "./ChatPanel.tsx";
 import { Header } from "./Header.tsx";
 import { TradeView } from "./TradeView.tsx";
 
-const storageNotice = "this browser is not saving data: layout changes last until the page reloads";
+const storageNotice = "this browser is not saving data: layout, chart, and favorites last until the page reloads";
 
 export function App() {
-  const [state, dispatch] = useReducer(reduce, initialState);
+  const [state, dispatch] = useReducer(reduce, undefined, () => ({ ...initialState, chart: parseChartView(browserStorage.read(chartViewKey)) }));
   const current = useRef<AppState>(state);
   current.current = state;
   const tab = useHashTab();
-  const [layout, setLayout] = useLayout(() => dispatch({ type: "noticed", text: storageNotice }));
+  const save = useMemo(() => noticeOnce(browserStorage, () => dispatch({ type: "noticed", text: storageNotice })), []);
+  const [layout, setLayout] = useLayout(save);
+  const [favorites, setFavorites] = useState(() => parseFavorites(browserStorage.read(favoritesKey)));
   const seen = useSeenLog(state.log.length, layout.chatCollapsed);
 
-  const refresh = useCallback(async (chart: ChartChoice) => {
+  const refresh = useCallback(async (chart: ChartView) => {
     const [account, chartData] = await Promise.all([loadAccount(), loadChart(chart)]);
-    dispatch({ type: "dashboardLoaded", data: { ...account, ...chartData } });
+    dispatch({ type: "dashboardLoaded", data: account });
+    dispatch({ type: "chartLoaded", view: chart, data: chartData });
   }, []);
 
   const choose = useCallback(
-    (choice: Partial<ChartChoice>) => {
-      dispatch({ type: "chartChosen", chart: choice });
-      void refresh({ ...current.current.chart, ...choice });
+    (change: Partial<ChartView>) => {
+      const before = current.current.chart;
+      const after = chooseView(before, change);
+      dispatch({ type: "chartChosen", change });
+      if (needsReload(before, after)) {
+        void refresh(after);
+      }
     },
     [refresh],
   );
@@ -45,9 +55,9 @@ export function App() {
         dispatch({ type: "replied", response });
         const symbol = latestChartSymbol(response.messages.slice(before.session.transcript.length));
         if (symbol !== undefined) {
-          dispatch({ type: "chartChosen", chart: { symbol } });
+          dispatch({ type: "chartChosen", change: { symbol } });
         }
-        await refresh({ ...current.current.chart, ...(symbol === undefined ? {} : { symbol }) });
+        await refresh(chooseView(current.current.chart, symbol === undefined ? {} : { symbol }));
       } catch (error) {
         dispatch({ type: "failed", error });
         await refresh(current.current.chart);
@@ -72,8 +82,32 @@ export function App() {
     }
   }, []);
 
+  useEffect(() => save(chartViewKey, JSON.stringify(state.chart)), [state.chart, save]);
+
   useEffect(() => {
-    void refresh(initialState.chart);
+    if (current.current.chart.symbol !== "") {
+      return;
+    }
+    const symbol = initialSymbol("", favorites, state.data.assets);
+    if (symbol !== undefined) {
+      choose({ symbol });
+    }
+  }, [state.data.assets]);
+
+  const toggle = useCallback(
+    (symbol: string) => {
+      setFavorites((before) => {
+        const after = toggleFavorite(before, symbol);
+        save(favoritesKey, JSON.stringify(after));
+        return after;
+      });
+    },
+    [save],
+  );
+
+  useEffect(() => {
+    void refresh(current.current.chart);
+    void loadAssets().then((data) => dispatch({ type: "dashboardLoaded", data }));
     void loadSettingsInfo().then((data) => dispatch({ type: "dashboardLoaded", data }));
   }, [refresh]);
 
@@ -91,7 +125,7 @@ export function App() {
         visible={tab === "trade"}
         layout={layout}
         onResize={(chatWidth, done) => setLayout({ ...layout, chatWidth }, done)}
-        chart={<ChartPanel chart={state.chart} bars={state.data.bars} orders={state.data.orders} visible={tab === "trade"} onChoose={choose} />}
+        chart={<ChartPanel chart={state.chart} bars={state.data.bars} orders={state.data.orders} account={state.data.account} assets={state.data.assets} favorites={favorites} onToggleFavorite={toggle} onRefresh={() => void refresh(current.current.chart)} visible={tab === "trade"} onChoose={choose} />}
         chat={
           <ChatPanel
             log={state.log}
@@ -126,12 +160,11 @@ function useHashTab(): Tab {
   return tab;
 }
 
-function useLayout(onUnsaved: () => void): [Layout, (layout: Layout, persist: boolean) => void] {
+function useLayout(save: (key: string, value: string) => void): [Layout, (layout: Layout, persist: boolean) => void] {
   const [layout, setLayout] = useState(() => {
     const saved = parseLayout(browserStorage.read(layoutKey));
     return { ...saved, chatWidth: clampWidth(saved.chatWidth, window.innerWidth) };
   });
-  const warned = useRef(false);
   useEffect(() => {
     const fit = () => setLayout((current) => ({ ...current, chatWidth: clampWidth(current.chatWidth, window.innerWidth) }));
     window.addEventListener("resize", fit);
@@ -140,12 +173,11 @@ function useLayout(onUnsaved: () => void): [Layout, (layout: Layout, persist: bo
   const update = useCallback(
     (next: Layout, persist: boolean) => {
       setLayout(next);
-      if (persist && !browserStorage.write(layoutKey, JSON.stringify(next)) && !warned.current) {
-        warned.current = true;
-        onUnsaved();
+      if (persist) {
+        save(layoutKey, JSON.stringify(next));
       }
     },
-    [onUnsaved],
+    [save],
   );
   return [layout, update];
 }

@@ -1,6 +1,8 @@
 import type { BarsResponse, OrderView } from "../../shared/api.ts";
-import { getAccount, getBars, getOrders, getSettings } from "../api/send.ts";
-import type { ChartChoice, DashboardData } from "./app.ts";
+import { getAccount, getAssets, getBars, getOrders, getSettings } from "../api/send.ts";
+import { rangeRequest } from "../market/ranges.ts";
+import type { ChartData, DashboardData } from "./app.ts";
+import type { ChartView } from "./chartView.ts";
 import { idle, loaded, loadFailed, type Loadable } from "./loadable.ts";
 
 export type StatusLine = {
@@ -24,13 +26,22 @@ export async function loadSettingsInfo(): Promise<Partial<DashboardData>> {
   }
 }
 
-export async function loadChart(chart: ChartChoice): Promise<Partial<DashboardData>> {
+export async function loadAssets(): Promise<Partial<DashboardData>> {
+  try {
+    return { assets: loaded(await getAssets()) };
+  } catch (error) {
+    return { assets: loadFailed(error) };
+  }
+}
+
+export async function loadChart(chart: ChartView): Promise<ChartData> {
   if (chart.symbol === "") {
     return { bars: idle, orders: await loadOrders(undefined, undefined) };
   }
+  const request = rangeRequest(chart.range, chart.timeframe);
   let bars: BarsResponse;
   try {
-    bars = await getBars(chart.symbol, chart.timeframe);
+    bars = await getBars(chart.symbol, request.timeframe, request.days);
   } catch (error) {
     return { bars: loadFailed(error), orders: await loadOrders(chart.symbol, undefined) };
   }
@@ -61,6 +72,17 @@ export function chartStatus(bars: Loadable<BarsResponse>, orders: Loadable<Order
       }
       return { text: notes.join(" · "), kind: "muted" };
     }
+  }
+}
+
+export function emptyChartMessage(bars: Loadable<BarsResponse>): string | undefined {
+  switch (bars.status) {
+    case "idle":
+      return "pick a symbol to chart it";
+    case "error":
+      return `no chart: ${bars.message}`;
+    case "ok":
+      return bars.value.bars.length === 0 ? `no ${bars.value.timeframe} bars for ${bars.value.symbol} in this range; try a longer range or another timeframe` : undefined;
   }
 }
 

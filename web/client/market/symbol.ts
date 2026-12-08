@@ -1,6 +1,11 @@
 import type { Message } from "../../shared/api.ts";
 
 const chartTools = ["bars", "place_order"];
+const symbolPattern = /^[A-Z.]{1,10}$/;
+
+export function validSymbol(symbol: string): boolean {
+  return symbolPattern.test(symbol);
+}
 
 export function latestChartSymbol(messages: Message[]): string | undefined {
   const symbols = messages.flatMap((message) =>

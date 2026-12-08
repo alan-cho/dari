@@ -22,8 +22,8 @@ var Moved = map[string]string{
 	"MAX_ORDER_NOTIONAL": "/set maxOrderNotional, or eval -max-order-notional",
 	"WORKSPACE":          "server -model-workspace",
 	"ORDER_LOG":          "server -order-log",
-	"BROKER":             "nothing: Alpaca is the broker, and evals start the server with -fixture",
-	"FIXTURE_DIR":        "server -fixture",
+	"BROKER":             "nothing: Alpaca is the broker",
+	"FIXTURE_DIR":        "nothing: the fixture broker was removed",
 	"SUITES":             "eval -suites",
 }
 

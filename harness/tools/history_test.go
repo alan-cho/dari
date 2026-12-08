@@ -37,16 +37,16 @@ func TestJoinOrders(t *testing.T) {
 	history := market.OrderHistory{Records: []market.OrderRecord{
 		{Order: market.Order{ClientOrderID: "agent", Symbol: "AAPL"}},
 		{Order: market.Order{ClientOrderID: "by-hand", Symbol: "AAPL"}},
-		{Order: market.Order{ClientOrderID: "fixture-run", Symbol: "AAPL"}},
+		{Order: market.Order{ClientOrderID: "test-run", Symbol: "AAPL"}},
 	}, Truncated: true}
 	entries := []OrderLogEntry{
 		logEntry("alpaca", "agent", Submitted, `{}`, &market.Order{Symbol: "AAPL"}, after),
-		logEntry("fixture", "fixture-run", Submitted, `{}`, &market.Order{Symbol: "AAPL"}, after),
+		logEntry("test", "test-run", Submitted, `{}`, &market.Order{Symbol: "AAPL"}, after),
 		logEntry("", "old-reject", RejectedByHarness, `{"symbol":" aapl "}`, nil, after),
 		logEntry("alpaca", "broker-reject", RejectedByBroker, `{"symbol":"AAPL"}`, nil, after.Add(time.Minute)),
 		logEntry("alpaca", "other-symbol", RejectedByHarness, `{"symbol":"MSFT"}`, nil, after),
 		logEntry("alpaca", "too-early", RejectedByHarness, `{"symbol":"AAPL"}`, nil, before),
-		logEntry("fixture", "fixture-reject", RejectedByHarness, `{"symbol":"AAPL"}`, nil, after),
+		logEntry("test", "test-reject", RejectedByHarness, `{"symbol":"AAPL"}`, nil, after),
 		logEntry("alpaca", "cancel", Cancelled, `{}`, &market.Order{Symbol: "AAPL"}, after),
 	}
 	view := JoinOrders(history, entries, OrderFilter{Broker: market.AlpacaBroker, Symbol: "AAPL", Since: since})
@@ -75,10 +75,10 @@ func TestJoinOrders(t *testing.T) {
 
 func TestJoinOrdersWithoutASymbolKeepsEveryRejection(t *testing.T) {
 	entries := []OrderLogEntry{
-		logEntry("fixture", "a", RejectedByHarness, `{"symbol":"AAPL"}`, nil, time.Now()),
-		logEntry("fixture", "b", RejectedByHarness, `not json`, nil, time.Now()),
+		logEntry("test", "a", RejectedByHarness, `{"symbol":"AAPL"}`, nil, time.Now()),
+		logEntry("test", "b", RejectedByHarness, `not json`, nil, time.Now()),
 	}
-	view := JoinOrders(market.OrderHistory{}, entries, OrderFilter{Broker: market.FixtureBroker})
+	view := JoinOrders(market.OrderHistory{}, entries, OrderFilter{Broker: "test"})
 	if len(view.Rejected) != 2 || view.Orders == nil {
 		t.Fatalf("view = %+v", view)
 	}
@@ -98,6 +98,12 @@ func TestParseChartRequest(t *testing.T) {
 		{"keeps an explicit start", ChartQuery{Symbol: "AAPL", Timeframe: "1Min", Start: "2026-05-01"}, time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC), false},
 		{"rejects a bad symbol", ChartQuery{Symbol: "../x"}, time.Time{}, true},
 		{"rejects an unknown timeframe", ChartQuery{Symbol: "AAPL", Timeframe: "2Day"}, time.Time{}, true},
+		{"counts days back from the broker clock", ChartQuery{Symbol: "AAPL", Timeframe: "5Min", Days: "5"}, now.AddDate(0, 0, -5), false},
+		{"accepts the longest range", ChartQuery{Symbol: "AAPL", Days: "3660"}, now.AddDate(0, 0, -3660), false},
+		{"rejects days with a start", ChartQuery{Symbol: "AAPL", Days: "5", Start: "2026-05-01"}, time.Time{}, true},
+		{"rejects zero days", ChartQuery{Symbol: "AAPL", Days: "0"}, time.Time{}, true},
+		{"rejects days past the limit", ChartQuery{Symbol: "AAPL", Days: "3661"}, time.Time{}, true},
+		{"rejects days that are not a number", ChartQuery{Symbol: "AAPL", Days: "5d"}, time.Time{}, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -152,8 +152,22 @@ button:hover {
   gap: 1ch;
 }
 
+#chart-indicators {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1ch;
+  margin-top: 6px;
+}
+
+#chart-indicators input {
+  width: 7ch;
+}
+
 #chart-form input,
-#chart-form select {
+#chart-form select,
+#chart-indicators input,
+#chart-indicators select {
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 2px 8px;
@@ -163,17 +177,153 @@ button:hover {
 }
 
 #chart-symbol {
-  width: 12ch;
-  text-transform: uppercase;
+  width: 16ch;
+}
+
+.symbol-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 1ch;
+}
+
+.symbol-field {
+  position: relative;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.symbol-matches {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 10;
+  width: 56ch;
+  max-height: 40vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.symbol-matches li {
+  display: grid;
+  grid-template-columns: 10ch 1fr auto auto;
+  align-items: center;
+  gap: 1ch;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.symbol-matches li[aria-selected="true"],
+.symbol-matches li:hover {
+  background: var(--border);
+}
+
+.match-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.star {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.star.starred {
+  color: #f2cc60;
+}
+
+.picker-note.error {
+  color: var(--error);
+}
+
+#chart-favorites {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+#chart-favorites button[aria-pressed="true"] {
+  border-color: var(--muted);
 }
 
 #chart-readout {
   min-height: 1.5em;
 }
 
+#chart-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
 #chart {
   flex: 1;
   min-height: 0;
+}
+
+#chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 15%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+#chart-empty.error {
+  color: var(--error);
+}
+
+#chart-time-label {
+  text-align: center;
+  font-size: 0.85em;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.segmented button {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.segmented button[aria-pressed="true"] {
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--chip-color);
+  border-radius: 4px;
+  padding: 0 0 0 6px;
+}
+
+.chip button {
+  border: none;
+  padding: 0 6px;
+  color: var(--muted);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .muted,

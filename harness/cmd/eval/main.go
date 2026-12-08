@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -57,7 +56,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	env := environment(parsed, merged, serverURL.String())
+	env := environment(parsed, serverURL.String())
 
 	record := eval.Run{StartedAt: time.Now(), Harness: harness, Settings: merged.API(), Suites: parsed.suites, Broker: info.Broker}
 	for _, c := range cases {
@@ -76,5 +75,3 @@ func run(ctx context.Context) error {
 	fmt.Println("saved", path)
 	return nil
 }
-
-var errMarketNeedsFixture = errors.New("the market suite only runs against the fixture broker; start the server with -fixture (make run:eval:market does)")

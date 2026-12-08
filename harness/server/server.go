@@ -18,11 +18,12 @@ import (
 
 func NewHandler(client agent.Client, reads Reads) http.Handler {
 	mux := http.NewServeMux()
+	assets := &assetCache{}
+	mux.HandleFunc("GET "+api.MarketAssetsPath, readHandler(func(r *http.Request) (any, error) { return marketAssets(r.Context(), reads, assets) }))
 	mux.HandleFunc("GET "+api.MarketBarsPath, readHandler(func(r *http.Request) (any, error) { return chartBars(r.Context(), reads, r.URL.Query()) }))
 	mux.HandleFunc("GET "+api.AccountPath, readHandler(func(r *http.Request) (any, error) { return account(r.Context(), reads) }))
 	mux.HandleFunc("GET "+api.OrdersPath, readHandler(func(r *http.Request) (any, error) { return orders(r.Context(), reads, r.URL.Query()) }))
 	mux.HandleFunc("POST "+api.MessagesPath, sendHandler(client))
-	mux.HandleFunc("POST "+api.FixtureResetPath, resetHandler(client))
 	mux.HandleFunc("GET "+api.SettingsPath, func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, client.Info()) })
 	mux.HandleFunc("POST "+api.SettingsPath, validateHandler(client))
 	return mux
@@ -61,17 +62,6 @@ func validateSettings(client agent.Client, body io.Reader) (agent.Settings, erro
 		return agent.Settings{}, herrors.New(herrors.BadRequest, err)
 	}
 	return client.Merge(settings)
-}
-
-func resetHandler(client agent.Client) http.HandlerFunc {
-	return func(w http.ResponseWriter, _ *http.Request) {
-		if err := agent.ResetFixture(client); err != nil {
-			status, body := errorResponse(err)
-			writeJSON(w, status, body)
-			return
-		}
-		w.WriteHeader(http.StatusNoContent)
-	}
 }
 
 func send(ctx context.Context, client agent.Client, body io.Reader) (api.SendResponse, error) {

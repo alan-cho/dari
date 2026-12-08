@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"slices"
@@ -11,14 +10,11 @@ import (
 	"dari/harness/api"
 	herrors "dari/harness/errors"
 	"dari/harness/eval"
-	"dari/harness/market"
-	"dari/harness/tools"
 )
 
 type args struct {
 	settings api.Settings
 	suites   []eval.Suite
-	orderLog string
 }
 
 func parseArgs(argv []string) (args, error) {
@@ -33,7 +29,6 @@ func parseArgs(argv []string) (args, error) {
 	maxBarRows := set.Int64("max-bar-rows", 0, "rows per bars call")
 	maxNotional := set.Int64("max-order-notional", 0, "dollar cap per order")
 	suiteList := set.String("suites", "", "comma-separated suites; empty means the default suites")
-	orderLog := set.String("order-log", "", "order log the server writes; required for the market suite")
 	if err := set.Parse(argv); err != nil {
 		return args{}, herrors.New(herrors.BadRequest, err)
 	}
@@ -63,7 +58,7 @@ func parseArgs(argv []string) (args, error) {
 			settings.MaxOrderNotional = maxNotional
 		}
 	})
-	return args{settings: settings, suites: suites, orderLog: *orderLog}, nil
+	return args{settings: settings, suites: suites}, nil
 }
 
 func parseSuites(raw string) ([]eval.Suite, error) {
@@ -96,24 +91,9 @@ func preflight(info api.SettingsInfo, parsed args) (agent.Settings, error) {
 	if err != nil {
 		return agent.Settings{}, err
 	}
-	if !slices.Contains(parsed.suites, eval.Market) {
-		return merged, nil
-	}
-	if info.Broker != market.FixtureBroker {
-		return agent.Settings{}, herrors.New(herrors.BadRequest, errMarketNeedsFixture)
-	}
-	if parsed.orderLog == "" {
-		return agent.Settings{}, herrors.New(herrors.BadRequest, errors.New("the market suite needs -order-log, the same file the server writes"))
-	}
 	return merged, nil
 }
 
-func environment(parsed args, merged agent.Settings, baseURL string) eval.Environment {
-	return eval.Environment{
-		Settings:     parsed.settings,
-		BaseURL:      baseURL,
-		TestdataDir:  testdataDir,
-		OrderLog:     parsed.orderLog,
-		ResetFixture: tools.UsesBroker(merged.Tools),
-	}
+func environment(parsed args, baseURL string) eval.Environment {
+	return eval.Environment{Settings: parsed.settings, BaseURL: baseURL, TestdataDir: testdataDir}
 }
