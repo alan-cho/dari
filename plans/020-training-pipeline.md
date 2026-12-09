@@ -90,6 +90,8 @@ model/
 - 2026-12-09 - The harness default model stays `llama3.2:3b`; Qwen models are tried with `/set model`: `changing the default is a separate decision from building the pipeline`
 - 2026-12-09 - Qwen4-35B-A3B is not the training base: `mlx-lm lacks qwen4_moe, and its 4-bit weights (31 GB) leave no room for training on 48 GB`
 - 2026-12-09 - Datasets keep their own train/valid/test splits instead of a seeded resplit: `wikisql already ships 1000/100/100; a splitter is added only when a source needs one`
+- 2026-12-09 - Training uses `grad_checkpoint: true` and 200 iterations: `Qwen3.5-4B ran out of GPU memory at batch size 4 without it, trains at about 60 tokens/s, and wikisql validation loss falls below 0.1 within 30 iterations`
+- 2026-12-09 - Each run snapshots its config to `runs/<run>/config.yaml`: `export and check read the config the run was trained with, even after configs/ changes`
 - 2026-12-09 - Import into Ollama by fusing, then `ollama create -q q4_K_M` with the base model's TEMPLATE: `Ollama runs the result with the same chat and tool template as its base model`
 
 ## Risks
@@ -110,7 +112,7 @@ model/
 | - | ---- | --------- |
 | 1 | Install `uv`; add the `model/` uv project and gitignore | `YES` |
 | 2 | Add `prepare.py` with the wikisql converter and `make train:prepare`; run Python tests in `make check` and CI | `YES` |
-| 3 | Add the LoRA config and `make train:run` | `NO` |
+| 3 | Add the LoRA config and `make train:run` | `YES` |
 | 4 | Add `modelfile.py` and `make train:export` | `NO` |
 | 5 | Add `check.py`, `run.json`, and `make train:check`; run the smoke test end to end | `NO` |
 | 6 | Write `model/README.md`, including how to build a dataset; link it from the root README | `NO` |

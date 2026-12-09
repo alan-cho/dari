@@ -14,7 +14,7 @@ START_SERVER = $(SERVER_ENV) $(SERVER_BIN) $(SERVER_FLAGS) >$(SERVER_LOG) 2>&1 &
 -include .env
 export
 
-.PHONY: hooks check require-uv train\:prepare run\:cli run\:web run\:eval build-server build-eval require-free-ports require-bun server cli model serve stop
+.PHONY: hooks check require-uv train\:prepare train\:run run\:cli run\:web run\:eval build-server build-eval require-free-ports require-bun server cli model serve stop
 
 hooks:
 	@git config core.hooksPath "$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")/.githooks"
@@ -43,6 +43,9 @@ DATASET ?= wikisql
 
 train\:prepare: require-uv
 	@cd model && uv run python -m dari_model.prepare $(DATASET)
+
+train\:run: require-uv
+	@cd model && uv run python -m dari_model.train $(DATASET) $(TRAIN_FLAGS)
 
 build-eval:
 	@go build -o $(EVAL_BIN) ./harness/cmd/eval
