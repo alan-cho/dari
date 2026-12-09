@@ -1,6 +1,6 @@
 # Plan: Thinking Setting
 
-Status: `IN PROGRESS`
+Status: `COMPLETE`
 
 Date: 2026-12-09
 
@@ -80,6 +80,7 @@ GET /settings ──(5) options.thinking ["auto", "on", "off"]──► CLI /set
 - 2026-12-09 - The default is `auto`, which sends no `thinking` field: `every existing conversation keeps exactly today's request; trained models opt into off`
 - 2026-12-09 - A loop that produced no text and no tool use fails with `EMPTY_REPLY` (HTTP 422): `a blank answer is never silent, and the message points at /set thinking off`
 - 2026-12-09 - `maxTokens` stays 4096 with thinking: `the largest measured turn used 1400 tokens, and TRUNCATED already explains the failure`
+- 2026-12-09 - `EMPTY_REPLY` is client-fixable, so its detail reaches the client: `the hint to /set thinking off is the fix, and it was only in the server log`
 - 2026-12-09 - Order log entries are not tagged with `thinking`: `outside the goal; plan 013 tags only model, strategy, cap, and commit`
 
 ## Risks
@@ -96,6 +97,25 @@ GET /settings ──(5) options.thinking ["auto", "on", "off"]──► CLI /set
 | 8 | dari drops thinking blocks, so with thinking on the user cannot see why a reply took long or used many tokens | `MINOR` | `ACCEPTED` | out of scope; output usage still counts thinking tokens |
 | 9 | `EMPTY_REPLY` on a turn that already ran tools (for example `place_order`) would report an error for a conversation that did act | `MINOR` | `MITIGATED` | `EMPTY_REPLY` only when the whole loop produced no text and no tool use |
 
+## Results
+
+Measured through dari's server (`POST /messages`, as `make run:cli` sends it) on 2026-12-09, default `maxTokens` 4096. "Short" asks "What is 17*3? Reply with just the number." with no tools; "tool" asks for AAPL's price with only `quote` enabled. Numbers are output tokens, which include thinking.
+
+| Model | `thinking` | Short | Tool |
+| ----- | ---------- | ----- | ---- |
+| `qwen3.5:4b` | `auto` | `51`, 197 | calls `quote`, answers, 656 |
+| `qwen3.5:4b` | `on` | `51`, 137 | calls `quote`, answers, 217 |
+| `qwen3.5:4b` | `off` | `51`, 2 | calls `quote`, answers, 72 |
+| `llama3.2:3b` | `auto` / `on` / `off` | `51`, 2 each | calls `quote`, answers, 34–62 |
+| `dari-20261209-191306-wikisql` | `auto` | SQL-shaped text, 25 | calls `quote`, then repeats `SELECT`, 293 |
+| `dari-20261209-191306-wikisql` | `on` | `EMPTY_REPLY` | `TRUNCATED` |
+| `dari-20261209-191306-wikisql` | `off` | `51`, 2 | `SELECT QUOTE FOR AAPL`, no tool call, 6 |
+
+- Plan strategy, `qwen3.5:4b`, "Should I buy SPY if it dropped 3% today?": `off` answered in 9 s with 949 output tokens; `on` answered in 39 s with 4523. Both returned a visible answer, so plan 007's answer step works with thinking on. A first `on` run took about 44 minutes while three models were loaded in Ollama; the rerun with one loaded did not reproduce it.
+- `thinking: "maybe"` returns `BAD_REQUEST` naming the allowed values; `GET /settings` reports `thinking` default `auto` and options `auto`, `on`, `off`.
+- The wikisql model under `auto` varies between runs: with dari's 4096-token cap it sometimes closes its thinking and writes text, where the 600-token direct call in Context did not. It is only usable with `off`, and it forgets tools, as a model trained only on SQL is expected to.
+- The `EMPTY_REPLY` response first carried no hint, because the server sends details only for client-fixable codes. `EMPTY_REPLY` joined that list, so clients see "try /set thinking off".
+
 ## Work Breakdown
 
 | # | Task | Completed |
@@ -103,4 +123,4 @@ GET /settings ──(5) options.thinking ["auto", "on", "off"]──► CLI /set
 | 1 | Add `thinking` to `agent.Settings`, `api.Settings`, defaults, merge validation, `options`, `thinkingParam`, and `newParams` | `YES` |
 | 2 | Add the setting to `web/shared/api.ts`, the settings panel, `setText`, the header, and the web test fixtures; add `-thinking` to `cmd/eval` | `YES` |
 | 3 | Fail empty final replies with `EMPTY_REPLY` | `YES` |
-| 4 | Update the README settings table and `model/README.md`; repeat the measurements through `make run:cli` with `qwen3.5:4b`, `llama3.2:3b`, and the wikisql model, including one tool call, and record them in `Results` | `NO` |
+| 4 | Update the README settings table and `model/README.md`; repeat the measurements through `make run:cli` with `qwen3.5:4b`, `llama3.2:3b`, and the wikisql model, including one tool call, and record them in `Results` | `YES` |
