@@ -1,0 +1,16 @@
+[project]
+name = "dari-model"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "mlx-lm>=0.32.2; sys_platform == 'darwin'",
+    "datasets>=3",
+    "pyyaml>=6",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
