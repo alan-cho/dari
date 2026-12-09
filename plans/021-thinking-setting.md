@@ -102,5 +102,5 @@ GET /settings ──(5) options.thinking ["auto", "on", "off"]──► CLI /set
 | - | ---- | --------- |
 | 1 | Add `thinking` to `agent.Settings`, `api.Settings`, defaults, merge validation, `options`, `thinkingParam`, and `newParams` | `YES` |
 | 2 | Add the setting to `web/shared/api.ts`, the settings panel, `setText`, the header, and the web test fixtures; add `-thinking` to `cmd/eval` | `YES` |
-| 3 | Fail empty final replies with `EMPTY_REPLY` | `NO` |
+| 3 | Fail empty final replies with `EMPTY_REPLY` | `YES` |
 | 4 | Update the README settings table and `model/README.md`; repeat the measurements through `make run:cli` with `qwen3.5:4b`, `llama3.2:3b`, and the wikisql model, including one tool call, and record them in `Results` | `NO` |

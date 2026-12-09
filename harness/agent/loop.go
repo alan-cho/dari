@@ -2,7 +2,9 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 
 	"dari/harness/api"
 	herrors "dari/harness/errors"
@@ -21,6 +23,7 @@ func loop(ctx context.Context, current session, system string, messages []api.Me
 
 func runLoop(ctx context.Context, maxTurns int, call modelCall, execute toolCall, messages []api.Message) ([]api.Message, api.Usage, error) {
 	var total api.Usage
+	start := len(messages)
 	for turn := 0; turn < maxTurns; turn++ {
 		reply, stop, usage, err := call(ctx, messages)
 		total = addUsage(total, usage)
@@ -32,6 +35,9 @@ func runLoop(ctx context.Context, maxTurns int, call modelCall, execute toolCall
 		if err != nil {
 			return messages, total, err
 		}
+		if finished && !hasVisibleOutput(messages[start:]) {
+			return messages, total, herrors.New(herrors.EmptyReply, errors.New("if this model was trained without thinking, try /set thinking off"))
+		}
 		if finished {
 			return messages, total, nil
 		}
@@ -42,6 +48,10 @@ func runLoop(ctx context.Context, maxTurns int, call modelCall, execute toolCall
 		messages = append(messages, results)
 	}
 	return messages, total, herrors.New(herrors.TurnLimit, fmt.Errorf("stopped after %d turns", maxTurns))
+}
+
+func hasVisibleOutput(added []api.Message) bool {
+	return slices.ContainsFunc(added, func(message api.Message) bool { return len(message.Blocks) > 0 })
 }
 
 func runTools(ctx context.Context, execute toolCall, reply api.Message) (api.Message, error) {
