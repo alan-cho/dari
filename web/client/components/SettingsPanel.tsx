@@ -66,6 +66,15 @@ export function SettingsPanel({ overrides, onApply, onClose }: Props) {
           ))}
         </select>
       </Row>
+      <Row label="thinking" overridden={overridden("thinking")} fallback={defaults.thinking} onReset={() => reset("thinking")}>
+        <select value={values.thinking} onChange={(event) => setForm(setText(form, "thinking", event.currentTarget.value))}>
+          {info.options.thinking.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </Row>
       <Row label="tools" overridden={overridden("tools")} fallback={defaults.tools.join(", ") || "none"} onReset={() => reset("tools")}>
         <span class="tool-choices">
           {toolChoices(form, defaults, info.options.tools).map((choice) => (

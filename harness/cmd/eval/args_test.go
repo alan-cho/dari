@@ -26,11 +26,11 @@ func TestParseArgs(t *testing.T) {
 		}
 	})
 	t.Run("sets only the flags that were given", func(t *testing.T) {
-		parsed, err := parseArgs([]string{"-tools", "bash, bars", "-max-turns", "10", "-strategy", "plan", "-suites", "logic"})
+		parsed, err := parseArgs([]string{"-tools", "bash, bars", "-max-turns", "10", "-strategy", "plan", "-thinking", "off", "-suites", "logic"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(*parsed.settings.Tools, []string{"bash", "bars"}) || *parsed.settings.MaxTurns != 10 || *parsed.settings.Strategy != "plan" || parsed.settings.BashTimeoutS != nil {
+		if !slices.Equal(*parsed.settings.Tools, []string{"bash", "bars"}) || *parsed.settings.MaxTurns != 10 || *parsed.settings.Strategy != "plan" || *parsed.settings.Thinking != "off" || parsed.settings.BashTimeoutS != nil {
 			t.Fatalf("settings = %+v", parsed.settings)
 		}
 		if !slices.Equal(parsed.suites, []eval.Suite{eval.Logic}) {

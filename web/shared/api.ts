@@ -38,6 +38,7 @@ export type Settings = {
   model?: string;
   maxTokens?: number;
   strategy?: string;
+  thinking?: string;
   tools?: string[];
   maxTurns?: number;
   bashTimeoutS?: number;
@@ -49,7 +50,7 @@ export type Settings = {
 export type SettingsInfo = {
   defaults: Required<Settings>;
   limits: Record<string, number>;
-  options: { strategy: string[]; tools: string[] };
+  options: { strategy: string[]; thinking: string[]; tools: string[] };
   broker: string;
 };
 

@@ -22,6 +22,7 @@ func parseArgs(argv []string) (args, error) {
 	model := set.String("model", "", "model name")
 	maxTokens := set.Int64("max-tokens", 0, "max output tokens per model call")
 	strategy := set.String("strategy", "", "strategy: "+strings.Join(agent.StrategyNames(), ", "))
+	thinking := set.String("thinking", "", "thinking: "+strings.Join(agent.ThinkingNames(), ", "))
 	toolList := set.String("tools", "", "comma-separated tools; empty means none")
 	maxTurns := set.Int64("max-turns", 0, "turn limit")
 	bashTimeout := set.Int64("bash-timeout", 0, "default bash timeout in seconds")
@@ -46,6 +47,8 @@ func parseArgs(argv []string) (args, error) {
 			settings.MaxTokens = maxTokens
 		case "strategy":
 			settings.Strategy = strategy
+		case "thinking":
+			settings.Thinking = thinking
 		case "max-turns":
 			settings.MaxTurns = maxTurns
 		case "bash-timeout":
