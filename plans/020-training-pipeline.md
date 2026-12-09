@@ -32,7 +32,7 @@ Add a `model/` directory with a repeatable pipeline that prepares a dataset, LoR
 
 ```
  (1) make train:prepare ──downloads──► Hugging Face dataset (smoke test: mlx-community/wikisql)
-        model/dari_model/prepare.py ──converts each row to chat messages, samples, splits──►
+        model/dari_model/prepare.py ──converts each row of each split to chat messages──►
         model/data/<dataset>/{train,valid,test}.jsonl
 
  (2) make train:run ──reads──► model/configs/<dataset>.yaml + data/<dataset>/
@@ -59,7 +59,8 @@ model/
   README.md               how to run the pipeline, and how to build a dataset
   configs/wikisql.yaml    mlx-lm LoRA config: base model, its Ollama name (base_ollama), data path, iters, batch size, rank
   dari_model/
-    prepare.py            dataset row → {"messages": [...]}; seeded sample and split; jsonl write
+    sources.py            registry of datasets: Hugging Face id + row → {"messages": [...]} converter
+    prepare.py            downloads each split of a source and writes jsonl
     modelfile.py          base Modelfile text + fused path → new Modelfile text
     check.py              exact-match scoring and the Ollama calls around it
   tests/
@@ -69,7 +70,7 @@ model/
 
 - Every dataset is converted to mlx-lm's chat format, one `{"messages": [{"role", "content"}...]}` per line, so training goes through the same Qwen3.5 chat template Ollama applies at inference. Conversations are rendered with thinking disabled, and `train:check` calls Ollama with thinking off, so both sides use the same non-thinking format. Raw `{"text": ...}` training is not used.
 - The smoke test turns each wikisql row into a user message (table, columns, question) and an assistant message (the SQL). The base model rarely answers in exactly that form and a trained one should, so `train:check` shows a clear before and after.
-- Datasets are code: each has a converter function in `prepare.py` registered by name, plus a config in `configs/`. Adding a dataset means adding those two things.
+- Datasets are code: each has a converter function in `sources.py` registered by name, plus a config in `configs/`. Sources use their own train/valid/test splits; a source without them will add a split step when it arrives. Adding a dataset means adding those two things.
 - The pure cores (row conversion, split, Modelfile rendering, scoring) are tested. The I/O shell (downloads, `mlx_lm`, `ollama`) is verified by running the pipeline.
 - `run-id` is `<UTC timestamp>-<dataset>`. `run.json` records the harness commit, the config, the dataset name and row counts, final train and validation loss, and the base and trained check scores.
 
@@ -88,6 +89,7 @@ model/
 - 2026-12-09 - Base model is `Qwen/Qwen3.5-4B` in bf16 (~9 GB), Ollama name `qwen3.5:4b`: `Qwen is the family the user chose; the 4B trains in minutes, is supported by mlx-lm (qwen3_5), and is Apache 2.0. A bigger base later is a config change`
 - 2026-12-09 - The harness default model stays `llama3.2:3b`; Qwen models are tried with `/set model`: `changing the default is a separate decision from building the pipeline`
 - 2026-12-09 - Qwen4-35B-A3B is not the training base: `mlx-lm lacks qwen4_moe, and its 4-bit weights (31 GB) leave no room for training on 48 GB`
+- 2026-12-09 - Datasets keep their own train/valid/test splits instead of a seeded resplit: `wikisql already ships 1000/100/100; a splitter is added only when a source needs one`
 - 2026-12-09 - Import into Ollama by fusing, then `ollama create -q q4_K_M` with the base model's TEMPLATE: `Ollama runs the result with the same chat and tool template as its base model`
 
 ## Risks
@@ -107,7 +109,7 @@ model/
 | # | Task | Completed |
 | - | ---- | --------- |
 | 1 | Install `uv`; add the `model/` uv project and gitignore | `YES` |
-| 2 | Add `prepare.py` with the wikisql converter and `make train:prepare`; run Python tests in `make check` and CI | `NO` |
+| 2 | Add `prepare.py` with the wikisql converter and `make train:prepare`; run Python tests in `make check` and CI | `YES` |
 | 3 | Add the LoRA config and `make train:run` | `NO` |
 | 4 | Add `modelfile.py` and `make train:export` | `NO` |
 | 5 | Add `check.py`, `run.json`, and `make train:check`; run the smoke test end to end | `NO` |
