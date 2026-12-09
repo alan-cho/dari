@@ -5,6 +5,7 @@
 - Go
 - [Ollama](https://ollama.com)
 - [Bun](https://bun.sh), for the web UI only
+- [uv](https://docs.astral.sh/uv), for `make check` and training
 
 Copy `.env.example` to `.env` and set its values.
 
@@ -17,6 +18,10 @@ Run `make hooks` once per clone. New git worktrees then get a copy of `.env` aut
 - `make run:eval` starts the server, runs the suites in `evals/suites`, and saves the run to `evals/runs`. There are no suites today (see `evals/README.md`). Pass eval flags with `EVAL_FLAGS`, for example `make run:eval EVAL_FLAGS='-strategy plan -tools bash'`.
 
 `.env` holds only `SERVER_URL`, `WEB_URL`, and the Alpaca keys. Everything else is chosen at runtime.
+
+## Training
+
+`model/` fine-tunes an open model with LoRA on Apple silicon and imports it into Ollama as `dari-<run>`, for use with `/set model`. It needs [uv](https://docs.astral.sh/uv). See [model/README.md](model/README.md) for the pipeline and for how to build a dataset.
 
 ## Settings
 

@@ -1,6 +1,6 @@
 # Plan: Training Pipeline
 
-Status: `IN PROGRESS`
+Status: `COMPLETE`
 
 Date: 2026-12-09
 
@@ -89,6 +89,7 @@ model/
 - 2026-12-09 - Base model is `Qwen/Qwen3.5-4B` in bf16 (~9 GB), Ollama name `qwen3.5:4b`: `Qwen is the family the user chose; the 4B trains in minutes, is supported by mlx-lm (qwen3_5), and is Apache 2.0. A bigger base later is a config change`
 - 2026-12-09 - The harness default model stays `llama3.2:3b`; Qwen models are tried with `/set model`: `changing the default is a separate decision from building the pipeline`
 - 2026-12-09 - Qwen4-35B-A3B is not the training base: `mlx-lm lacks qwen4_moe, and its 4-bit weights (31 GB) leave no room for training on 48 GB`
+- 2026-12-09 - Thinking stays on in dari for now; a separate harness plan adds a `thinking` setting: `the setting belongs to the harness's runtime settings (plan 013) and any thinking model needs it, not just trained ones`
 - 2026-12-09 - Datasets keep their own train/valid/test splits instead of a seeded resplit: `wikisql already ships 1000/100/100; a splitter is added only when a source needs one`
 - 2026-12-09 - Training uses `grad_checkpoint: true` and 200 iterations: `Qwen3.5-4B ran out of GPU memory at batch size 4 without it, trains at about 60 tokens/s, and wikisql validation loss falls below 0.1 within 30 iterations`
 - 2026-12-09 - Each run snapshots its config to `runs/<run>/config.yaml`: `export and check read the config the run was trained with, even after configs/ changes`
@@ -106,7 +107,7 @@ model/
 | 5 | A run fills the disk: the base model (~9 GB in the HF cache) plus a fused copy per run (~9 GB) | `MINOR` | `MITIGATED` | `fused/` is deleted after `ollama create` succeeds; README notes the HF cache location |
 | 6 | Exact match on SQL undercounts correct answers that differ in whitespace or case | `MINOR` | `ACCEPTED` | the check only has to show base vs trained moved, not grade SQL; scoring normalizes case and whitespace |
 | 7 | Qwen3.5's chat template has a thinking mode (`enable_thinking`, `<think>` tags); training renders without thinking but Ollama answers with thinking, so prompts and replies differ between training and inference | `MINOR` | `MITIGATED` | render training data with thinking disabled, call Ollama with thinking off in `train:check`, and compare one rendered prompt from each side in task 5 |
-| 8 | dari sends no `thinking` setting, so Ollama runs thinking models with thinking on. The wikisql model, trained only on replies without thinking, then writes its whole answer inside the thinking block and returns no text: dari would show an empty reply | `MINOR` | `OPEN` | Ollama 0.40 rejects `PARAMETER think` in a Modelfile, so the exported model cannot default to thinking off. With `"thinking": {"type": "disabled"}` on `/v1/messages` it answers normally |
+| 8 | dari sends no `thinking` setting, so Ollama runs thinking models with thinking on. The wikisql model, trained only on replies without thinking, then writes its whole answer inside the thinking block and returns no text: dari would show an empty reply | `MINOR` | `ACCEPTED` | A follow-up harness plan adds a `thinking` on/off runtime setting; until then `model/README.md` documents the limitation. Ollama 0.40 rejects `PARAMETER think` in a Modelfile, so the exported model cannot default to thinking off. With `"thinking": {"type": "disabled"}` on `/v1/messages` it answers normally |
 
 ## Results
 
@@ -128,4 +129,4 @@ The base model answers in prose; the trained model answers with SQL in the datas
 | 3 | Add the LoRA config and `make train:run` | `YES` |
 | 4 | Add `modelfile.py` and `make train:export` | `YES` |
 | 5 | Add `check.py`, `run.json`, and `make train:check`; run the smoke test end to end | `YES` |
-| 6 | Write `model/README.md`, including how to build a dataset; link it from the root README | `NO` |
+| 6 | Write `model/README.md`, including how to build a dataset; link it from the root README | `YES` |
