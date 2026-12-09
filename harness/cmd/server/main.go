@@ -27,6 +27,7 @@ const (
 type flags struct {
 	modelWorkspace string
 	orderLog       string
+	liveFeed       market.Feed
 }
 
 func main() {
@@ -70,7 +71,12 @@ func parseFlags(args []string) (flags, error) {
 	var parsed flags
 	set.StringVar(&parsed.modelWorkspace, "model-workspace", filepath.Join(home, dariDir, "model-workspace"), "folder the model works in")
 	set.StringVar(&parsed.orderLog, "order-log", filepath.Join(home, dariDir, "orders.jsonl"), "file every order is appended to")
-	return parsed, set.Parse(args)
+	liveFeed := set.String("live-feed", string(market.IEXFeed), "Alpaca live data feed: iex, sip, or test")
+	if err := set.Parse(args); err != nil {
+		return flags{}, err
+	}
+	parsed.liveFeed, err = market.ParseFeed(*liveFeed)
+	return parsed, err
 }
 
 func openStartup(parsed flags) (tools.Startup, error) {
@@ -90,7 +96,7 @@ func openStartup(parsed flags) (tools.Startup, error) {
 	if err != nil {
 		return tools.Startup{}, err
 	}
-	broker, err := market.Open(os.Getenv(alpacaKeyIDEnv), os.Getenv(alpacaSecretEnv))
+	broker, err := market.Open(os.Getenv(alpacaKeyIDEnv), os.Getenv(alpacaSecretEnv), parsed.liveFeed)
 	if err != nil {
 		return tools.Startup{}, err
 	}

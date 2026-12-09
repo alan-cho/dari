@@ -34,10 +34,11 @@ type Alpaca struct {
 	dataURL    string
 	keyID      string
 	secret     string
+	feed       Feed
 }
 
-func NewAlpaca(keyID string, secret string) *Alpaca {
-	return &Alpaca{http: &http.Client{Timeout: alpacaTimeout}, tradingURL: alpacaTradingURL, dataURL: alpacaDataURL, keyID: keyID, secret: secret}
+func NewAlpaca(keyID string, secret string, feed Feed) *Alpaca {
+	return &Alpaca{http: &http.Client{Timeout: alpacaTimeout}, tradingURL: alpacaTradingURL, dataURL: alpacaDataURL, keyID: keyID, secret: secret, feed: feed}
 }
 
 type alpacaError struct {
@@ -154,15 +155,28 @@ func (a *Alpaca) Clock(ctx context.Context) (Clock, error) {
 }
 
 func (a *Alpaca) Bars(ctx context.Context, request BarsRequest) (Bars, error) {
-	end := sipEnd(request.End, time.Now())
+	end := a.feed.historyEnd(request.End, time.Now())
 	if end.Before(request.Start) {
 		return Bars{}, fmt.Errorf("the free data plan only serves bars older than %s", sipDelay)
 	}
+	return a.fetchBars(ctx, request, end, SIPFeed)
+}
+
+func (a *Alpaca) Seam(now time.Time) (time.Time, bool) {
+	return a.feed.Seam(now)
+}
+
+func (a *Alpaca) IEXMinutes(ctx context.Context, symbol string, start time.Time, end time.Time) ([]Bar, error) {
+	bars, err := a.fetchBars(ctx, BarsRequest{Symbol: symbol, Timeframe: Minute, Start: start}, end, IEXFeed)
+	return bars.Bars, err
+}
+
+func (a *Alpaca) fetchBars(ctx context.Context, request BarsRequest, end time.Time, feed Feed) (Bars, error) {
 	var bars []Bar
 	token := ""
 	for {
 		var page alpacaBarsPage
-		query := barsQuery(request, end, token, request.MaxRows-len(bars))
+		query := barsQuery(request, end, feed, token, request.MaxRows-len(bars))
 		if err := a.call(ctx, http.MethodGet, a.dataURL+"/v2/stocks/bars?"+query.Encode(), nil, &page); err != nil {
 			return Bars{}, err
 		}
@@ -189,7 +203,7 @@ func sipEnd(end time.Time, now time.Time) time.Time {
 	return end
 }
 
-func barsQuery(request BarsRequest, end time.Time, token string, remaining int) url.Values {
+func barsQuery(request BarsRequest, end time.Time, feed Feed, token string, remaining int) url.Values {
 	limit := alpacaMaxPageRows
 	if request.MaxRows > 0 && remaining < limit {
 		limit = remaining
@@ -201,7 +215,7 @@ func barsQuery(request BarsRequest, end time.Time, token string, remaining int) 
 		"end":        {end.UTC().Format(time.RFC3339)},
 		"limit":      {strconv.Itoa(limit)},
 		"adjustment": {"all"},
-		"feed":       {"sip"},
+		"feed":       {string(feed)},
 		"sort":       {"asc"},
 	}
 	if token != "" {
@@ -224,7 +238,7 @@ func convertBars(raw []alpacaBar) ([]Bar, error) {
 
 func (a *Alpaca) Quote(ctx context.Context, symbol string) (Quote, error) {
 	var quotes alpacaQuotes
-	query := url.Values{"symbols": {symbol}, "feed": {"iex"}}
+	query := url.Values{"symbols": {symbol}, "feed": {a.feed.quoteFeed()}}
 	if err := a.call(ctx, http.MethodGet, a.dataURL+"/v2/stocks/quotes/latest?"+query.Encode(), nil, &quotes); err != nil {
 		return Quote{}, err
 	}

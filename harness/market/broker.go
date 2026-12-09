@@ -159,3 +159,8 @@ type Broker interface {
 	CancelOrder(ctx context.Context, id string) (Order, error)
 	Orders(ctx context.Context, request OrdersRequest) (OrderHistory, error)
 }
+
+type LiveTail interface {
+	Seam(now time.Time) (time.Time, bool)
+	IEXMinutes(ctx context.Context, symbol string, start time.Time, end time.Time) ([]Bar, error)
+}

@@ -100,4 +100,5 @@ type BarsResponse struct {
 	End       time.Time        `json:"end"`
 	Bars      []market.Bar     `json:"bars"`
 	Truncated bool             `json:"truncated"`
+	IEXFrom   *time.Time       `json:"iex_from,omitempty"`
 }

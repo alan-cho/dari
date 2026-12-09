@@ -1,6 +1,6 @@
 # Plan: Live Market Data
 
-Status: `DRAFT`
+Status: `IN PROGRESS`
 
 Date: 2026-12-08
 
@@ -161,6 +161,8 @@ On today's free data plan, use a hybrid of full-market (SIP) history and live IE
 - 2026-12-08 - The IEX tail is added only in the chart route, as `1Min` bars folded into their candles: the agent's `bars` files stay SIP only, and the candle that straddles the seam covers its whole period.
 - 2026-12-08 - The stream route always answers 200 SSE and reports problems as `status` events, the page closes its stream while hidden, and the proxy disables Bun's idle timeout for it: a failed `EventSource` cannot recover, and a background tab must not hold the account's one connection.
 - 2026-12-08 - Plan 019 is committed and built after PR #15 merges, on a branch from `main`: chosen by the user.
+- 2026-12-09 - The hub keeps only the last trade per symbol, not the last quote, and subscribes to trades, bars, and `updatedBars` (Alpaca sends `u` messages only on that channel): nothing reads a streamed quote, since the agent's quote stays REST.
+- 2026-12-09 - The IEX tail's seam is `now − 16 min` floored to the minute, and the SIP request ends one second before it, so the seam minute comes from IEX only and is never counted twice.
 
 ## Risks
 
@@ -188,7 +190,7 @@ On today's free data plan, use a hybrid of full-market (SIP) history and live IE
 
 | # | Task | Completed |
 | - | ---- | --------- |
-| 1 | Add `plans/019-live-market-data.md` | NO |
+| 1 | Add `plans/019-live-market-data.md` | YES |
 | 2 | Go: `-live-feed` and feed-dependent URLs, including `Alpaca.Quote`'s feed; the IEX tail in `server.chartBars` with `foldTail` and `iex_from`; `harness/market/live` with `parseMessages`, `subscriptionChanges`, `backoff`, `wantedSymbols`, and the `Hub` on `coder/websocket`; Tests: message parsing (each `T`, unknown, errors), subscription diffs, backoff after 406, symbol cap, `foldTail` across the seam for `1Min`/`1Hour`/`1Day`, the `sip` branch (no clamp, no tail), and a hub run against a local WebSocket test server (connect when listening, resubscribe, drop a slow listener, disconnect when idle, reconnect) | NO |
 | 3 | Go route `GET /market/stream` (SSE, heartbeat, validation, `TOOL_UNAVAILABLE`); Bun proxy streaming with abort. Tests: event formatting, symbol validation, the stream ending when the client leaves. Check with `curl -N` through the proxy on `-live-feed test`, including a 30 s quiet period and a closed client | NO |
 | 4 | Web: `bucketStart`, `applyTrade`, `liveCandle`, `streamSymbols`, `liveEquity`, `positionPnl` with tests (including a minute bar after the next minute's trade); the ref-held live layer; `EventSource` subscription; chart `updateCandle`, lighter IEX volume, stream status; live header equity, positions, and position-line P&L. Browser check: on `-live-feed test`, the stream and live candles; during market hours on `iex`, the seam, the lighter IEX volume, live equity and P&L, a reconnect, and a hidden tab | NO |
