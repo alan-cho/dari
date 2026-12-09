@@ -36,6 +36,9 @@ func TestMergeSettings(t *testing.T) {
 		{"rejects a value above its ceiling", api.Settings{MaxBarRows: pointer(int64(100001))}, everything, herrors.BadRequest, nil},
 		{"rejects zero", api.Settings{MaxTurns: pointer(int64(0))}, everything, herrors.BadRequest, nil},
 		{"rejects an order cap above its ceiling", api.Settings{MaxOrderNotional: pointer(int64(100001))}, everything, herrors.BadRequest, nil},
+		{"leaves thinking to the model by default", api.Settings{}, everything, "", func(s Settings) bool { return s.Thinking == ThinkingAuto }},
+		{"accepts thinking off", api.Settings{Thinking: pointer("off")}, everything, "", func(s Settings) bool { return s.Thinking == ThinkingOff }},
+		{"rejects an unknown thinking value", api.Settings{Thinking: pointer("maybe")}, everything, herrors.BadRequest, nil},
 		{"rejects an unknown strategy", api.Settings{Strategy: pointer("guess")}, everything, herrors.BadRequest, nil},
 		{"rejects an empty model", api.Settings{Model: pointer(" ")}, everything, herrors.BadRequest, nil},
 		{"rejects an unknown tool", api.Settings{Tools: &[]string{"browser"}}, everything, herrors.BadRequest, nil},
@@ -68,8 +71,8 @@ func TestMergeSettingsDoesNotShareTheDefaultToolList(t *testing.T) {
 
 func TestSettingsRoundTripThroughTheAPI(t *testing.T) {
 	settings := DefaultSettings([]string{"bash", "bars"})
-	settings.Strategy, settings.MaxOrderNotional = PlanThenAnswer, 2500
-	if got := FromAPI(settings.API()); !slices.Equal(got.Tools, settings.Tools) || got.Strategy != settings.Strategy || got.MaxOrderNotional != 2500 {
+	settings.Strategy, settings.Thinking, settings.MaxOrderNotional = PlanThenAnswer, ThinkingOff, 2500
+	if got := FromAPI(settings.API()); !slices.Equal(got.Tools, settings.Tools) || got.Strategy != settings.Strategy || got.Thinking != ThinkingOff || got.MaxOrderNotional != 2500 {
 		t.Fatalf("got %+v", got)
 	}
 	if tools := *DefaultSettings(nil).API().Tools; tools == nil {

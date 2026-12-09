@@ -95,6 +95,7 @@ func newParams(current session, system string, messages []anthropic.MessageParam
 		MaxTokens: current.settings.MaxTokens,
 		Messages:  messages,
 		Tools:     tools.Definitions(current.tools.Settings, current.tools.Enabled),
+		Thinking:  thinkingParam(current.settings.Thinking),
 	}
 	if system != "" {
 		params.System = []anthropic.TextBlockParam{{Text: system}}

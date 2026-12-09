@@ -35,7 +35,7 @@ func (c Client) Info() api.SettingsInfo {
 	return api.SettingsInfo{
 		Defaults: c.Defaults().API(),
 		Limits:   LimitsAPI(SettingLimits),
-		Options:  api.SettingOptions{Strategy: StrategyNames(), Tools: c.startup.Availability().Available()},
+		Options:  api.SettingOptions{Strategy: StrategyNames(), Thinking: ThinkingNames(), Tools: c.startup.Availability().Available()},
 		Broker:   market.Name(c.startup.Broker),
 	}
 }
