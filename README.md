@@ -38,12 +38,15 @@ In the web client, the ⚙ button in the chat opens the same settings as a form.
 | `model` | `llama3.2:3b` | |
 | `maxTokens` | 4096 | 32768 |
 | `strategy` | `single` | `single` or `plan` |
+| `thinking` | `auto` | `auto`, `on`, or `off` |
 | `tools` | every tool the server can run | |
 | `maxTurns` | 20 | 100 |
 | `bashTimeoutS` | 120 | 3600 |
 | `toolOutputMax` | 20000 | 200000 |
 | `maxBarRows` | 10000 | 100000 |
 | `maxOrderNotional` | 1000 | 100000 |
+
+`thinking` is for models that can think before answering, such as Qwen3.5. `auto` leaves it to the model's Ollama default, `on` asks for thinking, and `off` turns it off. Models without thinking ignore it. dari does not show the thinking, but it counts towards `maxTokens`. A reply with no text and no tool call fails with `EMPTY_REPLY`, which usually means a model trained without thinking needs `/set thinking off`.
 
 `make model` pulls only the default model. Pull any other model with `ollama pull` before you `/set model` to it.
 

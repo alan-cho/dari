@@ -43,6 +43,7 @@ type Settings struct {
 	Model            *string   `json:"model,omitempty"`
 	MaxTokens        *int64    `json:"maxTokens,omitempty"`
 	Strategy         *string   `json:"strategy,omitempty"`
+	Thinking         *string   `json:"thinking,omitempty"`
 	Tools            *[]string `json:"tools,omitempty"`
 	MaxTurns         *int64    `json:"maxTurns,omitempty"`
 	BashTimeoutS     *int64    `json:"bashTimeoutS,omitempty"`
@@ -53,6 +54,7 @@ type Settings struct {
 
 type SettingOptions struct {
 	Strategy []string `json:"strategy"`
+	Thinking []string `json:"thinking"`
 	Tools    []string `json:"tools"`
 }
 

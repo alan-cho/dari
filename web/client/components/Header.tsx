@@ -5,6 +5,7 @@ import { liveEquity } from "../market/live.ts";
 import { useStore, type LiveFeed } from "../state/liveFeed.ts";
 import type { Loadable } from "../state/loadable.ts";
 import { marketState } from "../state/market.ts";
+import { modelSummary } from "../state/settingsForm.ts";
 import { tabs, type Tab } from "../state/tabs.ts";
 
 const noBroker = "TOOL_UNAVAILABLE";
@@ -38,7 +39,7 @@ export function Header({ tab, onTab, settings, overrides, account, accountLoaded
           return `${state.open ? "open" : "closed"}${next}`;
         }}
       />
-      <Field label="model" source={settings} render={() => `${merged?.model} · ${merged?.strategy}`} />
+      <Field label="model" source={settings} render={() => (merged === undefined ? "" : modelSummary(merged))} />
       <Field label="equity" source={account} render={(value) => money(liveEquity(value, prices))} />
     </header>
   );

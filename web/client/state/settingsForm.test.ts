@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { describeOverrides, resetField, setNumber, setText, toggleTool, toolChoices, type Defaults } from "./settingsForm.ts";
+import { describeOverrides, modelSummary, resetField, setNumber, setText, toggleTool, toolChoices, type Defaults } from "./settingsForm.ts";
 
 const defaults: Defaults = {
-  model: "llama3.2:3b", maxTokens: 4096, strategy: "single", tools: ["bash", "bars"], maxTurns: 20,
+  model: "llama3.2:3b", maxTokens: 4096, strategy: "single", thinking: "auto", tools: ["bash", "bars"], maxTurns: 20,
   bashTimeoutS: 120, toolOutputMax: 20000, maxBarRows: 10000, maxOrderNotional: 1000,
 };
 
@@ -21,6 +21,13 @@ describe("settings form", () => {
     const result = setNumber({ maxTurns: 5 }, "maxTurns", raw, 100);
     expect(result.error).toBeDefined();
     expect(result.form).toEqual({ maxTurns: 5 });
+  });
+
+  test.each([
+    ["leaves thinking out when it is left to the model", "auto", "llama3.2:3b · single"],
+    ["names thinking when it is set", "off", "llama3.2:3b · single · thinking off"],
+  ])("%s in the header summary", (_name, thinking, summary) => {
+    expect(modelSummary({ ...defaults, thinking })).toBe(summary);
   });
 
   test("reset removes only that override, like /reset <key>", () => {

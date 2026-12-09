@@ -10,7 +10,7 @@ function reply(text: string): SendResponse {
     messages: [userTurn, { role: "assistant", blocks: [{ type: "text", text }] }],
     reply: text,
     usage: { prompt: 100, output: 20 },
-    settings: { model: "m", maxTokens: 1, strategy: "single", tools: [], maxTurns: 1, bashTimeoutS: 1, toolOutputMax: 1, maxBarRows: 1, maxOrderNotional: 1 },
+    settings: { model: "m", maxTokens: 1, strategy: "single", thinking: "auto", tools: [], maxTurns: 1, bashTimeoutS: 1, toolOutputMax: 1, maxBarRows: 1, maxOrderNotional: 1 },
   };
 }
 

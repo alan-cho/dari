@@ -23,7 +23,7 @@ Run from the repository root:
 
 Then use the model in dari: `/set model dari-<run>`.
 
-**Thinking models:** dari does not yet turn thinking off, and Ollama turns it on by default for Qwen3.5. A model trained only on replies without thinking, like the wikisql one, then writes its whole answer inside the thinking block, and dari shows an empty reply. `make train:check` turns thinking off, so its scores are not affected. A harness setting for thinking is planned.
+**Thinking models:** Ollama turns thinking on by default for Qwen3.5. A model trained only on replies without thinking, like the wikisql one, then writes its whole answer inside the thinking block, which dari does not show, and the request fails with `EMPTY_REPLY`. Use it with `/set thinking off`. `make train:check` always turns thinking off.
 
 - `<run>` is `<UTC timestamp>-<dataset>`, printed at the end of training.
 - `TRAIN_FLAGS` passes flags to training, for example `make train:run TRAIN_FLAGS='--iters 20'` for a quick trial.

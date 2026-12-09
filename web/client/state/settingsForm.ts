@@ -18,7 +18,7 @@ export function effective(form: SettingsForm, defaults: Defaults): Defaults {
   return { ...defaults, ...form };
 }
 
-export function setText(form: SettingsForm, key: "model" | "strategy", value: string): SettingsForm {
+export function setText(form: SettingsForm, key: "model" | "strategy" | "thinking", value: string): SettingsForm {
   return { ...form, [key]: value };
 }
 
@@ -31,6 +31,11 @@ export function setNumber(form: SettingsForm, key: NumberKey, raw: string, limit
     return { form, error: `${key}: must be between 1 and ${limit ?? "its limit"}` };
   }
   return { form: { ...form, [key]: value } };
+}
+
+export function modelSummary(settings: Defaults): string {
+  const parts = [settings.model, settings.strategy];
+  return (settings.thinking === "auto" ? parts : [...parts, `thinking ${settings.thinking}`]).join(" · ");
 }
 
 export function resetField(form: SettingsForm, key: SettingKey): SettingsForm {

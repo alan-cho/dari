@@ -71,6 +71,7 @@ func TestErrorResponseDetail(t *testing.T) {
 	}{
 		{"explains a fixable request", herrors.New(herrors.BadRequest, errors.New("maxTurns 1000 must be between 1 and 100")), "maxTurns 1000 must be between 1 and 100"},
 		{"names an unavailable tool", herrors.New(herrors.ToolUnavailable, errors.New("tool \"bars\" cannot run")), "tool \"bars\" cannot run"},
+		{"suggests turning thinking off for an empty reply", herrors.New(herrors.EmptyReply, errors.New("try /set thinking off")), "try /set thinking off"},
 		{"hides the cause of a server failure", herrors.New(herrors.APIRequest, errors.New("dial tcp 127.0.0.1:11434")), ""},
 		{"hides an error without a harness code", errors.New("boom"), ""},
 	}

@@ -80,6 +80,31 @@ func TestRunLoop(t *testing.T) {
 		}
 	})
 
+	t.Run("fails when the model ends its turn with nothing visible", func(t *testing.T) {
+		call := scripted(modelReply{api.Message{Role: api.Assistant, Blocks: []api.Block{}}, anthropic.StopReasonEndTurn})
+		_, _, err := runLoop(context.Background(), 5, call, echoTool, request)
+		if !herrors.HasCode(err, herrors.EmptyReply) {
+			t.Fatalf("expected %s, got %v", herrors.EmptyReply, err)
+		}
+	})
+
+	t.Run("succeeds with an empty final message after running tools", func(t *testing.T) {
+		toolOnly := modelReply{api.Message{Role: api.Assistant, Blocks: []api.Block{{Type: api.ToolUse, ID: "a", Name: "bash"}}}, anthropic.StopReasonToolUse}
+		empty := modelReply{api.Message{Role: api.Assistant, Blocks: []api.Block{}}, anthropic.StopReasonEndTurn}
+		if _, _, err := runLoop(context.Background(), 5, scripted(toolOnly, empty), echoTool, request); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("ignores earlier assistant messages when judging this reply", func(t *testing.T) {
+		history := append([]api.Message{api.TextMessage(api.Assistant, "earlier answer")}, request...)
+		empty := modelReply{api.Message{Role: api.Assistant, Blocks: []api.Block{}}, anthropic.StopReasonEndTurn}
+		_, _, err := runLoop(context.Background(), 5, scripted(empty), echoTool, history)
+		if !herrors.HasCode(err, herrors.EmptyReply) {
+			t.Fatalf("expected %s, got %v", herrors.EmptyReply, err)
+		}
+	})
+
 	t.Run("fails when tool_use stop carries no tool call", func(t *testing.T) {
 		call := scripted(textReply("hmm", anthropic.StopReasonToolUse))
 		_, _, err := runLoop(context.Background(), 5, call, echoTool, request)

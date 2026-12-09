@@ -17,6 +17,7 @@ type Settings struct {
 	Model            string
 	MaxTokens        int64
 	Strategy         Strategy
+	Thinking         Thinking
 	Tools            []string
 	MaxTurns         int64
 	BashTimeoutS     int64
@@ -45,6 +46,7 @@ func DefaultSettings(available []string) Settings {
 		Model:            DefaultModel,
 		MaxTokens:        4096,
 		Strategy:         Single,
+		Thinking:         ThinkingAuto,
 		Tools:            slices.Clone(available),
 		MaxTurns:         20,
 		BashTimeoutS:     120,
@@ -61,6 +63,9 @@ func MergeSettings(defaults Settings, request api.Settings, limits Settings, ava
 	}
 	if !slices.Contains(StrategyNames(), string(merged.Strategy)) {
 		return Settings{}, herrors.New(herrors.BadRequest, fmt.Errorf("strategy %q must be one of %v", merged.Strategy, StrategyNames()))
+	}
+	if !slices.Contains(ThinkingNames(), string(merged.Thinking)) {
+		return Settings{}, herrors.New(herrors.BadRequest, fmt.Errorf("thinking %q must be one of %v", merged.Thinking, ThinkingNames()))
 	}
 	for _, bound := range bounds(merged, limits) {
 		if bound.value < 1 || bound.value > bound.max {
@@ -84,6 +89,9 @@ func overlay(defaults Settings, request api.Settings) Settings {
 	}
 	if request.Strategy != nil {
 		merged.Strategy = Strategy(*request.Strategy)
+	}
+	if request.Thinking != nil {
+		merged.Thinking = Thinking(*request.Thinking)
 	}
 	if request.Tools != nil {
 		merged.Tools = slices.Clone(*request.Tools)
@@ -129,12 +137,12 @@ func checkTools(requested []string, available []string) error {
 }
 
 func (s Settings) API() api.Settings {
-	model, strategy, toolNames := s.Model, string(s.Strategy), slices.Clone(s.Tools)
+	model, strategy, thinking, toolNames := s.Model, string(s.Strategy), string(s.Thinking), slices.Clone(s.Tools)
 	if toolNames == nil {
 		toolNames = []string{}
 	}
 	return api.Settings{
-		Model: &model, MaxTokens: &s.MaxTokens, Strategy: &strategy, Tools: &toolNames,
+		Model: &model, MaxTokens: &s.MaxTokens, Strategy: &strategy, Thinking: &thinking, Tools: &toolNames,
 		MaxTurns: &s.MaxTurns, BashTimeoutS: &s.BashTimeoutS, ToolOutputMax: &s.ToolOutputMax,
 		MaxBarRows: &s.MaxBarRows, MaxOrderNotional: &s.MaxOrderNotional,
 	}
