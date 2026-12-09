@@ -8,9 +8,6 @@ import yaml
 
 from dari_model.modelfile import derived_modelfile
 
-QUANTIZATION = "q4_K_M"
-
-
 def ollama_name(run: str) -> str:
     return f"dari-{run}"
 
@@ -34,7 +31,7 @@ def export(run_dir: Path) -> str:
     modelfile = run_dir / "Modelfile"
     modelfile.write_text(derived_modelfile(base, str(fused.resolve())))
     name = ollama_name(run_dir.name)
-    subprocess.run(["ollama", "create", name, "-q", QUANTIZATION, "-f", str(modelfile)], check=True)
+    subprocess.run(["ollama", "create", name, "-q", config["quantize"], "-f", str(modelfile)], check=True)
     shutil.rmtree(fused)
     print(f"ollama model: {name}")
     return name

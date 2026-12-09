@@ -42,7 +42,7 @@ Add a `model/` directory with a repeatable pipeline that prepares a dataset, LoR
  (3) make train:export RUN=<run-id>
         mlx_lm.fuse ──merges adapters into base──► model/runs/<run-id>/fused/
         modelfile.py ──copies TEMPLATE and PARAMETER from `ollama show <base_ollama> --modelfile`──► Modelfile
-        ollama create dari-<run-id> -q q4_K_M ──imports──► Ollama
+        ollama create dari-<run-id> -q <quantize> ──imports──► Ollama
 
  (4) make train:check RUN=<run-id>
         check.py ──sends test.jsonl prompts to Ollama, base and dari-<run-id>──► exact-match score each
@@ -57,7 +57,7 @@ model/
   .python-version         3.12
   uv.lock
   README.md               how to run the pipeline, and how to build a dataset
-  configs/wikisql.yaml    mlx-lm LoRA config: base model, its Ollama name (base_ollama), data path, iters, batch size, rank
+  configs/wikisql.yaml    mlx-lm LoRA config: base model, its Ollama name (base_ollama), quantize, data path, iters, batch size, rank
   dari_model/
     sources.py            registry of datasets: Hugging Face id + row → {"messages": [...]} converter
     prepare.py            downloads each split of a source and writes jsonl
@@ -92,7 +92,8 @@ model/
 - 2026-12-09 - Datasets keep their own train/valid/test splits instead of a seeded resplit: `wikisql already ships 1000/100/100; a splitter is added only when a source needs one`
 - 2026-12-09 - Training uses `grad_checkpoint: true` and 200 iterations: `Qwen3.5-4B ran out of GPU memory at batch size 4 without it, trains at about 60 tokens/s, and wikisql validation loss falls below 0.1 within 30 iterations`
 - 2026-12-09 - Each run snapshots its config to `runs/<run>/config.yaml`: `export and check read the config the run was trained with, even after configs/ changes`
-- 2026-12-09 - Import into Ollama by fusing, then `ollama create -q q4_K_M` with the base model's TEMPLATE: `Ollama runs the result with the same chat and tool template as its base model`
+- 2026-12-09 - ~~Import with `ollama create -q q4_K_M`~~ (superseded below)
+- 2026-12-09 - Import into Ollama by fusing, then `ollama create -q <quantize>` with the base model's TEMPLATE, RENDERER, and PARSER; `quantize` in the config matches the base (`nvfp4` for `qwen3.5:4b`): `Ollama 0.40 imports safetensors only as int4, int8, nvfp4, mxfp4, or mxfp8, and matching the base keeps the check a comparison of training alone, with the same chat and tool format as the base`
 
 ## Risks
 
@@ -100,7 +101,7 @@ model/
 | - | ---- | -------- | ------ | -------- |
 | 1 | CI runs on Ubuntu, where `mlx` cannot install, so adding Python tests to `make check` fails CI | `BLOCKING` | `MITIGATED` | `mlx-lm` has a `sys_platform == 'darwin'` marker; tests cover only pure code; CI installs `uv` with `astral-sh/setup-uv` |
 | 2 | Training on `{"text"}` rows skips the chat template, so the Ollama model sees prompts in a different format than it was trained on and the training barely shows | `BLOCKING` | `MITIGATED` | every dataset is converted to chat messages in `prepare.py` |
-| 3 | `ollama create` cannot import the fused `qwen3_5` safetensors (unsupported architecture, or the vision weights are missing after fuse) | `MINOR` | `MITIGATED` | `mlx_lm.fuse --export-gguf` supports only Llama-family models, so the fallback is llama.cpp's `convert_hf_to_gguf.py` and `FROM` the GGUF file; decided in task 4 by running it |
+| 3 | `ollama create` cannot import the fused `qwen3_5` safetensors (unsupported architecture, or the vision weights are missing after fuse) | `MINOR` | `MITIGATED` | Ollama imported the fused weights directly as a text-only model (no vision capability), so the fallback was not needed. Fallback kept on record: `mlx_lm.fuse --export-gguf` supports only Llama-family models, so the fallback is llama.cpp's `convert_hf_to_gguf.py` and `FROM` the GGUF file; decided in task 4 by running it |
 | 4 | Ollama's model templates can render tool calls differently from the Hugging Face chat template (e.g. `llama3.2:3b` uses `{"name", "parameters"}` JSON); tool-call training data in HF format would teach a format Ollama never produces | `MINOR` | `ACCEPTED` | the smoke test has no tool calls; the trading dataset plan must render tool calls the way the Ollama template does |
 | 5 | A run fills the disk: the base model (~9 GB in the HF cache) plus a fused copy per run (~9 GB) | `MINOR` | `MITIGATED` | `fused/` is deleted after `ollama create` succeeds; README notes the HF cache location |
 | 6 | Exact match on SQL undercounts correct answers that differ in whitespace or case | `MINOR` | `ACCEPTED` | the check only has to show base vs trained moved, not grade SQL; scoring normalizes case and whitespace |
@@ -113,6 +114,6 @@ model/
 | 1 | Install `uv`; add the `model/` uv project and gitignore | `YES` |
 | 2 | Add `prepare.py` with the wikisql converter and `make train:prepare`; run Python tests in `make check` and CI | `YES` |
 | 3 | Add the LoRA config and `make train:run` | `YES` |
-| 4 | Add `modelfile.py` and `make train:export` | `NO` |
+| 4 | Add `modelfile.py` and `make train:export` | `YES` |
 | 5 | Add `check.py`, `run.json`, and `make train:check`; run the smoke test end to end | `NO` |
 | 6 | Write `model/README.md`, including how to build a dataset; link it from the root README | `NO` |
