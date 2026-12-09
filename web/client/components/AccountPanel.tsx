@@ -1,19 +1,23 @@
 import type { Account, OrderView } from "../../shared/api.ts";
-import { money, shortTime } from "../format.ts";
+import { money, shortTime, signedMoney } from "../format.ts";
+import { liveEquity, positionPnl, positionValue, type LivePrices } from "../market/live.ts";
 import { orderRows } from "../market/orders.ts";
 import { orderNotes } from "../state/dashboard.ts";
+import { useStore, type LiveFeed } from "../state/liveFeed.ts";
 import type { Loadable } from "../state/loadable.ts";
 
 type Props = {
   account: Loadable<Account>;
   orders: Loadable<OrderView>;
+  feed: LiveFeed;
 };
 
-export function AccountPanel({ account, orders }: Props) {
+export function AccountPanel({ account, orders, feed }: Props) {
+  const prices = useStore(feed.prices);
   return (
     <aside id="account-panel" class="panel">
       <section id="account">
-        <AccountSummary account={account} />
+        <AccountSummary account={account} prices={prices} />
       </section>
       <section id="orders">
         <Orders orders={orders} />
@@ -22,7 +26,7 @@ export function AccountPanel({ account, orders }: Props) {
   );
 }
 
-function AccountSummary({ account }: { account: Loadable<Account> }) {
+function AccountSummary({ account, prices }: { account: Loadable<Account>; prices: LivePrices }) {
   if (account.status === "idle") {
     return <p class="muted">loading account…</p>;
   }
@@ -35,7 +39,7 @@ function AccountSummary({ account }: { account: Loadable<Account> }) {
     <>
       <dl>
         <dt>equity</dt>
-        <dd>{money(value.equity)}</dd>
+        <dd>{money(liveEquity(value, prices))}</dd>
         <dt>cash</dt>
         <dd>{money(value.cash)}</dd>
         <dt>buying power</dt>
@@ -45,8 +49,18 @@ function AccountSummary({ account }: { account: Loadable<Account> }) {
       </dl>
       <h2>positions</h2>
       <Table
-        headers={["symbol", "qty", "avg entry", "value"]}
-        rows={value.positions.map((position) => [position.symbol, String(position.qty), money(position.avg_entry_price), money(position.market_value)])}
+        headers={["symbol", "qty", "avg entry", "price", "value", "P&L"]}
+        rows={value.positions.map((position) => {
+          const price = prices.get(position.symbol);
+          return [
+            position.symbol,
+            String(position.qty),
+            money(position.avg_entry_price),
+            price === undefined ? "-" : money(price),
+            money(positionValue(position, prices)),
+            price === undefined ? "-" : signedMoney(positionPnl(position, price)),
+          ];
+        })}
         empty="no positions"
       />
     </>

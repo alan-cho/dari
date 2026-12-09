@@ -67,6 +67,9 @@ export function chartStatus(bars: Loadable<BarsResponse>, orders: Loadable<Order
       if (bars.value.truncated) {
         notes.push("truncated at the row limit");
       }
+      if (bars.value.iex_from !== undefined) {
+        notes.push("last 15 min and live: IEX only");
+      }
       if (orders.status === "error") {
         notes.push("orders unavailable, no fills drawn");
       }

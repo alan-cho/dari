@@ -89,7 +89,14 @@ describe("positionLine", () => {
     ["draws nothing for another symbol", account(10), "BOLT", undefined],
     ["draws nothing without an account", undefined, "ACME", undefined],
   ] as const)("%s", (_name, given, symbol, want) => {
-    expect(positionLine(given, symbol)).toEqual(want);
+    expect(positionLine(given, symbol, undefined)).toEqual(want);
+  });
+
+  test.each([
+    ["adds a long position's live gain", 10, 13.74, "long 10 @ 12.50 · +$12.40"],
+    ["adds a short position's live loss", -2, 13, "short 2 @ 12.50 · −$1.00"],
+  ] as const)("%s", (_name, qty, price, want) => {
+    expect(positionLine(account(qty), "ACME", price)?.title).toBe(want);
   });
 });
 

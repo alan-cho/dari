@@ -19,6 +19,7 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import type { Candle, VolumeBar } from "../market/candles.ts";
+import type { LiveBar } from "../market/live.ts";
 import type { FillMarker } from "../market/markers.ts";
 import { logicalWindow } from "../market/ranges.ts";
 import type { PositionLine } from "../market/position.ts";
@@ -33,6 +34,7 @@ export type Overlay = {
 
 export type PriceChart = {
   setBars(candles: Candle[], volumes: VolumeBar[]): void;
+  updateCandle(candle: LiveBar, volume: VolumeBar, overlayValues: (number | undefined)[]): boolean;
   setMarkers(markers: FillMarker[]): void;
   setKind(kind: ChartKind): void;
   setOverlays(overlays: Overlay[]): void;
@@ -96,7 +98,28 @@ export function createPriceChart(container: HTMLElement, readout: HTMLElement): 
       layers.times = bars.map((candle) => candle.time);
       candles.setData(bars.map((candle) => ({ ...candle, time: candle.time as UTCTimestamp })));
       closes.setData(bars.map((candle) => ({ time: candle.time as UTCTimestamp, value: candle.close })));
-      volume.setData(volumes.map((bar) => ({ time: bar.time as UTCTimestamp, value: bar.value, color: bar.rising ? palette.upMuted : palette.downMuted })));
+      volume.setData(volumes.map((bar) => ({ time: bar.time as UTCTimestamp, value: bar.value, color: volumeColor(bar) })));
+    },
+    updateCandle: (candle, bar, overlayValues) => {
+      const last = layers.times.at(-1);
+      const historical = last !== undefined && candle.time < last;
+      if (historical && !layers.times.includes(candle.time)) {
+        return false;
+      }
+      if (!historical && candle.time !== last) {
+        layers.times = [...layers.times, candle.time];
+      }
+      const time = candle.time as UTCTimestamp;
+      candles.update({ time, open: candle.open, high: candle.high, low: candle.low, close: candle.close }, historical);
+      closes.update({ time, value: candle.close }, historical);
+      volume.update({ time, value: bar.value, color: volumeColor(bar) }, historical);
+      layers.overlays.forEach((overlay, index) => {
+        const value = overlayValues[index];
+        if (value !== undefined) {
+          overlay.series.update({ time, value }, historical);
+        }
+      });
+      return true;
     },
     setMarkers: (markers) => {
       layers.markers = markers;
@@ -139,6 +162,13 @@ export function createPriceChart(container: HTMLElement, readout: HTMLElement): 
       readout.textContent = "";
     },
   };
+}
+
+function volumeColor(bar: VolumeBar): string {
+  if (bar.iex) {
+    return bar.rising ? palette.upIex : palette.downIex;
+  }
+  return bar.rising ? palette.upMuted : palette.downMuted;
 }
 
 function priceSeries(layers: Layers): ISeriesApi<"Candlestick"> | ISeriesApi<"Line"> {
