@@ -106,6 +106,18 @@ model/
 | 5 | A run fills the disk: the base model (~9 GB in the HF cache) plus a fused copy per run (~9 GB) | `MINOR` | `MITIGATED` | `fused/` is deleted after `ollama create` succeeds; README notes the HF cache location |
 | 6 | Exact match on SQL undercounts correct answers that differ in whitespace or case | `MINOR` | `ACCEPTED` | the check only has to show base vs trained moved, not grade SQL; scoring normalizes case and whitespace |
 | 7 | Qwen3.5's chat template has a thinking mode (`enable_thinking`, `<think>` tags); training renders without thinking but Ollama answers with thinking, so prompts and replies differ between training and inference | `MINOR` | `MITIGATED` | render training data with thinking disabled, call Ollama with thinking off in `train:check`, and compare one rendered prompt from each side in task 5 |
+| 8 | dari sends no `thinking` setting, so Ollama runs thinking models with thinking on. The wikisql model, trained only on replies without thinking, then writes its whole answer inside the thinking block and returns no text: dari would show an empty reply | `MINOR` | `OPEN` | Ollama 0.40 rejects `PARAMETER think` in a Modelfile, so the exported model cannot default to thinking off. With `"thinking": {"type": "disabled"}` on `/v1/messages` it answers normally |
+
+## Results
+
+Smoke test, run `20261209-191306-wikisql` (`model/runs/20261209-191306-wikisql/run.json`): Qwen3.5-4B, LoRA rank 8 on 16 layers, 200 iterations at batch size 4, about 27k trained tokens in about 25 minutes.
+
+| Model | Final train loss | Final validation loss | wikisql test exact match |
+| ----- | ---------------- | --------------------- | ------------------------ |
+| `qwen3.5:4b` (base) | | 1.49 (step 1) | 0 / 100 |
+| `dari-20261209-191306-wikisql` | 0.046 | 0.034 | 64 / 100 |
+
+The base model answers in prose; the trained model answers with SQL in the dataset's form. Its misses are well-formed queries that pick the wrong column.
 
 ## Work Breakdown
 
@@ -115,5 +127,5 @@ model/
 | 2 | Add `prepare.py` with the wikisql converter and `make train:prepare`; run Python tests in `make check` and CI | `YES` |
 | 3 | Add the LoRA config and `make train:run` | `YES` |
 | 4 | Add `modelfile.py` and `make train:export` | `YES` |
-| 5 | Add `check.py`, `run.json`, and `make train:check`; run the smoke test end to end | `NO` |
+| 5 | Add `check.py`, `run.json`, and `make train:check`; run the smoke test end to end | `YES` |
 | 6 | Write `model/README.md`, including how to build a dataset; link it from the root README | `NO` |

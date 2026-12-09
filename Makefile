@@ -14,7 +14,7 @@ START_SERVER = $(SERVER_ENV) $(SERVER_BIN) $(SERVER_FLAGS) >$(SERVER_LOG) 2>&1 &
 -include .env
 export
 
-.PHONY: hooks check require-uv train\:prepare train\:run train\:export run\:cli run\:web run\:eval build-server build-eval require-free-ports require-bun server cli model serve stop
+.PHONY: hooks check require-uv train\:prepare train\:run train\:export train\:check run\:cli run\:web run\:eval build-server build-eval require-free-ports require-bun server cli model serve stop
 
 hooks:
 	@git config core.hooksPath "$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")/.githooks"
@@ -50,6 +50,10 @@ train\:run: require-uv
 train\:export: require-uv serve
 	@test -n "$(RUN)" || { echo "set RUN to a folder in model/runs"; exit 1; }
 	@cd model && uv run python -m dari_model.export $(RUN)
+
+train\:check: require-uv serve
+	@test -n "$(RUN)" || { echo "set RUN to a folder in model/runs"; exit 1; }
+	@cd model && uv run python -m dari_model.check $(RUN)
 
 build-eval:
 	@go build -o $(EVAL_BIN) ./harness/cmd/eval
