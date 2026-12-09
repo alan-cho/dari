@@ -25,4 +25,4 @@ func statusFor(code herrors.Code) int {
 	return http.StatusInternalServerError
 }
 
-var clientFixable = []herrors.Code{herrors.BadRequest, herrors.ToolUnavailable, herrors.BrokerRequest}
+var clientFixable = []herrors.Code{herrors.BadRequest, herrors.ToolUnavailable, herrors.BrokerRequest, herrors.EmptyReply}
