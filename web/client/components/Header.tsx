@@ -1,6 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Account, Settings, SettingsInfo } from "../../shared/api.ts";
 import { money, shortTime } from "../format.ts";
+import { liveEquity } from "../market/live.ts";
+import { useStore, type LiveFeed } from "../state/liveFeed.ts";
 import type { Loadable } from "../state/loadable.ts";
 import { marketState } from "../state/market.ts";
 import { tabs, type Tab } from "../state/tabs.ts";
@@ -14,10 +16,12 @@ type Props = {
   overrides: Settings;
   account: Loadable<Account>;
   accountLoadedAt: number | undefined;
+  feed: LiveFeed;
 };
 
-export function Header({ tab, onTab, settings, overrides, account, accountLoadedAt }: Props) {
+export function Header({ tab, onTab, settings, overrides, account, accountLoadedAt, feed }: Props) {
   const now = useNow(30_000);
+  const prices = useStore(feed.prices);
   const merged = settings.status === "ok" ? { ...settings.value.defaults, ...overrides } : undefined;
   return (
     <header id="header">
@@ -35,7 +39,7 @@ export function Header({ tab, onTab, settings, overrides, account, accountLoaded
         }}
       />
       <Field label="model" source={settings} render={() => `${merged?.model} · ${merged?.strategy}`} />
-      <Field label="equity" source={account} render={(value) => money(value.equity)} />
+      <Field label="equity" source={account} render={(value) => money(liveEquity(value, prices))} />
     </header>
   );
 }

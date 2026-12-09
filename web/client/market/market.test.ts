@@ -19,7 +19,7 @@ describe("candles", () => {
   test("converts times to unix seconds and marks only falling bars as falling", () => {
     const bars = [bar("2026-06-01T04:00:00Z", 1, 2), bar("2026-06-02T04:00:00Z", 2, 1), bar("2026-06-03T04:00:00Z", 2, 2)];
     expect(candles(bars)[0]!.time).toBe(Date.UTC(2026, 5, 1, 4) / 1000);
-    expect(volumes(bars).map((volume) => volume.rising)).toEqual([true, false, true]);
+    expect(volumes(bars, "1Day", undefined).map((volume) => volume.rising)).toEqual([true, false, true]);
   });
 });
 

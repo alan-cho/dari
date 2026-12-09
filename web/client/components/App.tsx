@@ -6,7 +6,11 @@ import { initialState, reduce, requestFor, type AppState } from "../state/app.ts
 import { initialSymbol } from "../market/assets.ts";
 import { favoritesKey, parseFavorites, toggleFavorite } from "../market/favorites.ts";
 import { chartViewKey, chooseView, needsReload, parseChartView, type ChartView } from "../state/chartView.ts";
+import { openStream } from "../api/stream.ts";
+import { reloadsAfter, streamSymbols } from "../market/live.ts";
 import { loadAccount, loadAssets, loadChart, loadSettingsInfo } from "../state/dashboard.ts";
+import { createLiveFeed, type LiveFeed } from "../state/liveFeed.ts";
+import type { StreamState } from "../../shared/api.ts";
 import { clampWidth, layoutKey, parseLayout, type Layout } from "../state/layout.ts";
 import { browserStorage, noticeOnce } from "../state/storage.ts";
 import { tabFromHash, type Tab } from "../state/tabs.ts";
@@ -27,6 +31,7 @@ export function App() {
   const [layout, setLayout] = useLayout(save);
   const [favorites, setFavorites] = useState(() => parseFavorites(browserStorage.read(favoritesKey)));
   const seen = useSeenLog(state.log.length, layout.chatCollapsed);
+  const feed = useMemo(createLiveFeed, []);
 
   const refresh = useCallback(async (chart: ChartView) => {
     const [account, chartData] = await Promise.all([loadAccount(), loadChart(chart)]);
@@ -111,6 +116,9 @@ export function App() {
     void loadSettingsInfo().then((data) => dispatch({ type: "dashboardLoaded", data }));
   }, [refresh]);
 
+  const symbols = streamSymbols(state.chart.symbol, state.data.account.status === "ok" ? state.data.account.value : undefined);
+  useLiveStream(feed, symbols, () => void refresh(current.current.chart));
+
   return (
     <div id="app">
       <Header
@@ -120,12 +128,13 @@ export function App() {
         overrides={state.session.overrides}
         account={state.data.account}
         accountLoadedAt={state.data.accountLoadedAt}
+        feed={feed}
       />
       <TradeView
         visible={tab === "trade"}
         layout={layout}
         onResize={(chatWidth, done) => setLayout({ ...layout, chatWidth }, done)}
-        chart={<ChartPanel chart={state.chart} bars={state.data.bars} orders={state.data.orders} account={state.data.account} assets={state.data.assets} favorites={favorites} onToggleFavorite={toggle} onRefresh={() => void refresh(current.current.chart)} visible={tab === "trade"} onChoose={choose} />}
+        chart={<ChartPanel chart={state.chart} bars={state.data.bars} orders={state.data.orders} account={state.data.account} assets={state.data.assets} favorites={favorites} onToggleFavorite={toggle} onRefresh={() => void refresh(current.current.chart)} visible={tab === "trade"} feed={feed} onChoose={choose} />}
         chat={
           <ChatPanel
             log={state.log}
@@ -144,10 +153,53 @@ export function App() {
         }
       />
       <div id="account-view" class={tab === "account" ? "view" : "view hidden"}>
-        <AccountPanel account={state.data.account} orders={state.data.orders} />
+        <AccountPanel account={state.data.account} orders={state.data.orders} feed={feed} />
       </div>
     </div>
   );
+}
+
+function useLiveStream(feed: LiveFeed, symbols: string[], reload: () => void): void {
+  const key = symbols.join(",");
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  useEffect(
+    () =>
+      feed.onStatus((() => {
+        let previous: StreamState | undefined;
+        let wasLive = false;
+        return (status) => {
+          if (reloadsAfter(previous, status.state, wasLive)) {
+            reloadRef.current();
+          }
+          wasLive ||= status.state === "live";
+          previous = status.state;
+        };
+      })()),
+    [feed],
+  );
+  useEffect(() => {
+    if (key === "") {
+      return;
+    }
+    let close: (() => void) | undefined;
+    const follow = () => {
+      close?.();
+      close = undefined;
+      if (document.visibilityState === "visible") {
+        close = openStream(key.split(","), feed.handlers);
+        return;
+      }
+      feed.handlers.status({ state: "connecting" });
+    };
+    follow();
+    document.addEventListener("visibilitychange", follow);
+    return () => {
+      document.removeEventListener("visibilitychange", follow);
+      close?.();
+      feed.closed();
+    };
+  }, [feed, key]);
 }
 
 function useHashTab(): Tab {

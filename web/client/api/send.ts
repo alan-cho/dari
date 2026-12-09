@@ -52,7 +52,7 @@ export function getOrders(symbol: string | undefined, since: string | undefined)
   return call<OrderView>(withQuery(ordersPath, { symbol, since }), "GET");
 }
 
-function withQuery(path: string, params: Record<string, string | undefined>): string {
+export function withQuery(path: string, params: Record<string, string | undefined>): string {
   const query = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => entry[1] !== undefined && entry[1] !== ""));
   return query.size === 0 ? path : `${path}?${query}`;
 }

@@ -24,6 +24,8 @@ type Reads struct {
 	Broker     market.Broker
 	OrderLog   string
 	MaxBarRows int
+	Stream     Stream
+	Heartbeat  time.Duration
 }
 
 func readHandler(read func(r *http.Request) (any, error)) http.HandlerFunc {
@@ -59,14 +61,51 @@ func chartBars(ctx context.Context, reads Reads, query url.Values) (api.BarsResp
 	if err != nil {
 		return api.BarsResponse{}, herrors.New(herrors.BadRequest, err)
 	}
-	bars, err := reads.Broker.Bars(ctx, request)
+	bars, iexFrom, err := historyWithTail(ctx, reads.Broker, request, clock.Now)
 	if err != nil {
 		return api.BarsResponse{}, herrors.New(herrors.BrokerRequest, err)
 	}
 	return api.BarsResponse{
 		Symbol: request.Symbol, Timeframe: request.Timeframe, Start: request.Start, End: request.End,
-		Bars: nonNilBars(bars.Bars), Truncated: bars.Truncated,
+		Bars: nonNilBars(bars.Bars), Truncated: bars.Truncated, IEXFrom: iexFrom,
 	}, nil
+}
+
+func historyWithTail(ctx context.Context, broker market.Broker, request market.BarsRequest, now time.Time) (market.Bars, *time.Time, error) {
+	tail, ok := broker.(market.LiveTail)
+	if !ok {
+		bars, err := broker.Bars(ctx, request)
+		return bars, nil, err
+	}
+	seam, ok := tail.Seam(now)
+	if !ok || !request.End.After(seam) {
+		bars, err := broker.Bars(ctx, request)
+		return bars, nil, err
+	}
+	history, err := sipHistory(ctx, broker, request, seam)
+	if err != nil || history.Truncated {
+		return history, nil, err
+	}
+	minutes, err := tail.IEXMinutes(ctx, request.Symbol, later(seam, request.Start), request.End)
+	if err != nil {
+		return market.Bars{}, nil, err
+	}
+	return market.Bars{Bars: market.FoldTail(history.Bars, minutes, request.Timeframe)}, &seam, nil
+}
+
+func sipHistory(ctx context.Context, broker market.Broker, request market.BarsRequest, seam time.Time) (market.Bars, error) {
+	request.End = seam.Add(-time.Second)
+	if request.Start.After(request.End) {
+		return market.Bars{}, nil
+	}
+	return broker.Bars(ctx, request)
+}
+
+func later(left time.Time, right time.Time) time.Time {
+	if left.After(right) {
+		return left
+	}
+	return right
 }
 
 func nonNilBars(bars []market.Bar) []market.Bar {
