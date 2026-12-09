@@ -5,3 +5,8 @@
 .logs/
 web/node_modules/
 .worktrees/
+model/.venv/
+model/data/
+model/runs/*/*
+!model/runs/*/run.json
+__pycache__/
