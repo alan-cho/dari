@@ -19,6 +19,7 @@ const (
 	MarketAssetsPath = "/market/assets"
 	AccountPath      = "/market/account"
 	OrdersPath       = "/orders"
+	MarketStreamPath = "/market/stream"
 )
 
 func Send(ctx context.Context, baseURL string, request SendRequest) (SendResponse, error) {

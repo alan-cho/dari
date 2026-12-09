@@ -24,6 +24,8 @@ type Reads struct {
 	Broker     market.Broker
 	OrderLog   string
 	MaxBarRows int
+	Stream     Stream
+	Heartbeat  time.Duration
 }
 
 func readHandler(read func(r *http.Request) (any, error)) http.HandlerFunc {

@@ -8,10 +8,12 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"dari/harness/agent"
 	"dari/harness/config"
 	"dari/harness/market"
+	"dari/harness/market/live"
 	"dari/harness/server"
 	"dari/harness/tools"
 	"dari/harness/version"
@@ -22,6 +24,12 @@ const (
 	alpacaKeyIDEnv  = "ALPACA_API_KEY_ID"
 	alpacaSecretEnv = "ALPACA_API_SECRET_KEY"
 	dariDir         = ".dari"
+)
+
+const (
+	streamHeartbeat   = 5 * time.Second
+	streamIdleTimeout = time.Minute
+	listenerBuffer    = 256
 )
 
 type flags struct {
@@ -57,9 +65,19 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	log.Printf("listening on %s, broker %s, model workspace %s, order log %s", listener.Addr(), market.Name(startup.Broker), startup.Workspace, startup.OrderLog)
-	reads := server.Reads{Broker: startup.Broker, OrderLog: startup.OrderLog, MaxBarRows: int(agent.DefaultSettings(nil).MaxBarRows)}
+	log.Printf("listening on %s, broker %s, live feed %s, model workspace %s, order log %s", listener.Addr(), market.Name(startup.Broker), parsed.liveFeed, startup.Workspace, startup.OrderLog)
+	reads := server.Reads{Broker: startup.Broker, OrderLog: startup.OrderLog, MaxBarRows: int(agent.DefaultSettings(nil).MaxBarRows), Heartbeat: streamHeartbeat}
+	if startup.Broker != nil {
+		reads.Stream = live.NewHub(hubConfig(parsed.liveFeed))
+	}
 	return http.Serve(listener, server.NewHandler(agent.NewClient(startup), reads))
+}
+
+func hubConfig(feed market.Feed) live.Config {
+	return live.Config{
+		URL: feed.StreamURL(), KeyID: os.Getenv(alpacaKeyIDEnv), Secret: os.Getenv(alpacaSecretEnv), SymbolLimit: feed.SymbolLimit(),
+		IdleTimeout: streamIdleTimeout, BackoffUnit: time.Second, Buffer: listenerBuffer,
+	}
 }
 
 func parseFlags(args []string) (flags, error) {

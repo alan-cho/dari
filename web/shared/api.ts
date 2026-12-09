@@ -4,6 +4,7 @@ export const marketBarsPath = "/market/bars";
 export const marketAssetsPath = "/market/assets";
 export const accountPath = "/market/account";
 export const ordersPath = "/orders";
+export const marketStreamPath = "/market/stream";
 
 export type Role = "user" | "assistant";
 
@@ -96,6 +97,33 @@ export type BarsResponse = {
   end: string;
   bars: Bar[];
   truncated: boolean;
+  iex_from?: string;
+};
+
+export type StreamTrade = {
+  symbol: string;
+  time: string;
+  price: number;
+  size: number;
+};
+
+export type StreamBar = Bar & { symbol: string };
+
+export type StreamState =
+  | "connecting"
+  | "live"
+  | "reconnecting"
+  | "limited"
+  | "symbol_limit"
+  | "unsubscribed"
+  | "slow"
+  | "no_broker"
+  | "bad_symbols"
+  | "server_down";
+
+export type StreamStatus = {
+  state: StreamState;
+  message?: string;
 };
 
 export type Side = "buy" | "sell";

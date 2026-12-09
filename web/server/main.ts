@@ -1,7 +1,7 @@
 import index from "../client/index.html";
-import { accountPath, marketAssetsPath, marketBarsPath, messagesPath, ordersPath, settingsPath } from "../shared/api.ts";
+import { accountPath, marketAssetsPath, marketBarsPath, marketStreamPath, messagesPath, ordersPath, settingsPath } from "../shared/api.ts";
 import { requireURL } from "./config.ts";
-import { forward } from "./proxy.ts";
+import { forward, forwardStream } from "./proxy.ts";
 
 const serverURL = requireURL("SERVER_URL");
 const webURL = requireURL("WEB_URL");
@@ -19,6 +19,7 @@ const server = Bun.serve({
     [marketAssetsPath]: { GET: toServer },
     [accountPath]: { GET: toServer },
     [ordersPath]: { GET: toServer },
+    [marketStreamPath]: { GET: forwardStream(serverURL) },
   },
 });
 
